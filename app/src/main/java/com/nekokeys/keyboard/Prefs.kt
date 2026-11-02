@@ -44,6 +44,9 @@ class Prefs(context: Context) {
     var acLevel: Int // how sure autocorrect must be: 0 = careful, 1 = balanced, 2 = eager (index into Tune.levelTau)
         get() = i("acLevel", 1)
         set(v) = put("acLevel", v)
+    var smartLm: Boolean // use the small language model (assets/nekolm.bin) when it is there
+        get() = b("smartLm", true)
+        set(v) = put("smartLm", v)
     var emojiSuggest: Boolean
         get() = b("emojiSuggest", true)
         set(v) = put("emojiSuggest", v)

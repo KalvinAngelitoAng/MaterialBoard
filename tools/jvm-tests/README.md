@@ -10,6 +10,13 @@ Context palsu. Butuh `kotlinc` 1.9.x dan `android.jar` (API 34).
     java -cp testout:out:android.jar:kotlin-stdlib.jar Test8Kt    # emoji: kelengkapan dan warna kulit
     java -cp testout:out:android.jar:kotlin-stdlib.jar Test10Kt   # ketahanan: mati mendadak, file rusak, data lama, thread, batas clipboard
 
+`Test15` menguji mesin AI kecil di sisi HP (`NekoLM.kt`): angkanya harus sama dengan acuan numpy yang membuat file modelnya, berkas rusak harus
+ditolak, dan `Predictor` harus memakainya untuk menebak kata, mengurutkan awalan, dan memilih koreksi. `Test16` menguji `WordContext`
+(kata mana yang dilihat AI: batas kalimat, 6 kata terakhir). Keduanya berdiri sendiri; `Test15` memakai `tools/lm/testdata/`:
+
+    kotlinc -no-stdlib -cp out:android.jar:kotlin-stdlib.jar -d testout15 tools/jvm-tests/Test15.kt && java -cp testout15:out:android.jar:kotlin-stdlib.jar Test15Kt
+    kotlinc -no-stdlib -cp out:android.jar:kotlin-stdlib.jar -d testout16 tools/jvm-tests/Test16.kt && java -cp testout16:out:android.jar:kotlin-stdlib.jar Test16Kt
+
 `Test14` adalah "ujian" autocorrect: ia mengukur berapa typo yang benar diperbaiki, berapa yang salah diperbaiki, dan berapa
 **kata benar yang tidak ada di kamus** (nama, gaul, kata langka) yang salah diubah. Ia juga melatih bobot gate keyakinan
 (`Tune.gateW`) dari separuh data dan mengujinya di separuh lainnya. Jalankan ulang setelah mengubah kamus atau skor, lalu

@@ -24,6 +24,8 @@ object Tune {
     // autocorrect gate: a tiny logistic model says how likely a correction is right (see Predictor.gateProb)
     // Trained by tools/jvm-tests/Test14.kt (the autocorrect exam) -- retrain it after changing the dictionaries or the scoring.
     @JvmField var gateW = doubleArrayOf(-1.846, 2.690, 0.954, 0.261, 1.993, -1.140, -1.621)
+    @JvmField var lmBase = 9.0    // next-word suggestions from the language model: score = lmBase + lmSlope * ln(probability)
+    @JvmField var lmSlope = 1.2
     @JvmField var minConf = 0.55  // apply a correction only when that probability is at least this (0 = always)
     @JvmField var levelTau = doubleArrayOf(0.85, 0.55, 0.30)   // careful / balanced / eager (settings: acLevel)
 }
@@ -420,15 +422,40 @@ class Predictor private constructor(private val ctx: Context) {
 
     // ---------- suggestions ----------
 
-    @Synchronized fun suggest(prefix: String, prev: String, lang: Int, n: Int): List<String> {
+    /** The small language model (nekolm.bin), or null. Set by the keyboard; everything works without it. */
+    @Volatile var lm: NekoLM? = null
+
+    private fun lmContext(ctx: List<String>): NekoLM.Ctx? {
+        val m = lm ?: return null
+        return if (ctx.isEmpty()) null else m.context(ctx)
+    }
+
+    /** A word the user taught the keyboard: the model must not push it down just because it does not know it. */
+    private fun isPersonal(w: String, prev: String) = (userCounts[w] ?: 0) >= 1 || bigrams[prev]?.containsKey(w) == true
+
+    /**
+     * Suggestions for the word being typed. [ctx] = the words before it (oldest first, "<s>" at a sentence start);
+     * with a language model loaded it re-orders the completions and guesses the next word.
+     */
+    @Synchronized fun suggest(prefix: String, prev: String, lang: Int, n: Int, ctx: List<String> = emptyList()): List<String> {
         val ds = dictsFor(lang)
         val p = prefix.lowercase()
         val scored = HashMap<String, Double>()
+        val c = lmContext(ctx)
+        val m = lm
         if (p.isEmpty()) {
             bigrams[prev]?.forEach { (w, c) -> scored[w] = 6.0 + ln(c + 1.0) }
             for ((di, d) in ds) {
                 val k = if (ds.size > 1) 8 else 30
                 d.top.take(k).forEachIndexed { i, w -> if (w != prev) scored.putIfAbsent(w, 2.0 - i * 0.05 + boost(di, lang)) }
+            }
+            if (c != null && m != null && m.useNext) {
+                for ((w, lp) in c.top(16)) {
+                    if (ds.none { it.second.freqOf(w) > 0 }) continue          // respect the language setting
+                    val s = Tune.lmBase + Tune.lmSlope * lp
+                    val old = scored[w]
+                    scored[w] = if (old == null) s else max(old, s) + 1.0      // agreeing with your own habits is a plus
+                }
             }
         } else {
             for ((di, d) in ds) {
@@ -442,8 +469,20 @@ class Predictor private constructor(private val ctx: Context) {
             for ((w, c) in userCounts) if (c >= 1 && w.startsWith(p)) {
                 scored[w] = max(scored[w] ?: 0.0, 6.0 + ln(c + 1.0))
             }
-            bigrams[prev]?.let { m ->
-                for ((w, c) in m) if (w.startsWith(p)) scored[w] = (scored[w] ?: 0.0) + 4.0 + ln(c + 1.0)
+            bigrams[prev]?.let { b ->
+                for ((w, cnt) in b) if (w.startsWith(p)) scored[w] = (scored[w] ?: 0.0) + 4.0 + ln(cnt + 1.0)
+            }
+            if (c != null && m != null && m.wComplete > 0.0 && scored.size > 1) {
+                // the model's opinion, relative to the candidate it likes best; personal words keep their score
+                val lps = HashMap<String, Double>()
+                var best = Double.NEGATIVE_INFINITY
+                for (w in scored.keys) {
+                    if (isPersonal(w, prev)) continue
+                    val lp = c.logProb(w)
+                    lps[w] = lp
+                    if (lp > best) best = lp
+                }
+                for ((w, lp) in lps) scored[w] = scored.getValue(w) + m.wComplete * (lp - best)
             }
             if (scored.size < n && p.length >= 3 && ds.isNotEmpty()) {
                 for (t in fuzzy(p, prev, ds, lang, 1.6)) scored.putIfAbsent(t.first, t.second)
@@ -462,7 +501,7 @@ class Predictor private constructor(private val ctx: Context) {
      * Candidate corrections for an unknown word, best first (at most 8).
      * Empty when the word should be left alone (already valid, a name, too short, nothing close...).
      */
-    @Synchronized fun rank(word: String, prev: String, lang: Int): List<Cand> {
+    @Synchronized fun rank(word: String, prev: String, lang: Int, ctx: List<String> = emptyList()): List<Cand> {
         val lw = word.lowercase()
         if (lw.length < 2 || lw.length > 30 || lw.any { it.isDigit() }) return emptyList()
         if (word.drop(1).any { it.isUpperCase() }) return emptyList()          // iPhone, NASA, ...
@@ -477,20 +516,34 @@ class Predictor private constructor(private val ctx: Context) {
             val old = best[c.first]
             if (old == null || old.score < c.second) best[c.first] = Cand(c.first, c.second, c.third)
         }
-        return best.values.sortedByDescending { it.score }.take(8)
+        var list = best.values.sortedByDescending { it.score }.take(30)
+        val c = lmContext(ctx)
+        val m = lm
+        if (c != null && m != null && m.wCorrect > 0.0 && list.size > 1) {
+            // the model prefers some candidates given the words before: lower the others relative to its favourite
+            val lps = list.map { if ((userCounts[it.word] ?: 0) >= 2) null else c.logProb(it.word) }
+            val top = lps.filterNotNull().maxOrNull()
+            if (top != null) {
+                list = list.mapIndexed { i, cd ->
+                    val lp = lps[i]
+                    if (lp == null) cd else Cand(cd.word, cd.score + m.wCorrect * (lp - top), cd.dist)
+                }.sortedByDescending { it.score }
+            }
+        }
+        return list.take(8)
     }
 
     /** The best correction with its confidence, whether or not it is sure enough to apply. */
-    @Synchronized fun correction(word: String, prev: String, lang: Int): Fix? {
-        val r = rank(word, prev, lang)
+    @Synchronized fun correction(word: String, prev: String, lang: Int, ctx: List<String> = emptyList()): Fix? {
+        val r = rank(word, prev, lang, ctx)
         if (r.isEmpty()) return null
         val conf = gateProb(gateFeatures(word, r))
         return Fix(properCase(r[0].word, word), conf, r.drop(1).take(2).map { properCase(it.word, word) })
     }
 
     /** Returns the corrected word (case-matched) or null when the word should be left alone (or we are not sure). */
-    @Synchronized fun correct(word: String, prev: String, lang: Int, minConf: Double = Tune.minConf): String? {
-        val f = correction(word, prev, lang) ?: return null
+    @Synchronized fun correct(word: String, prev: String, lang: Int, minConf: Double = Tune.minConf, ctx: List<String> = emptyList()): String? {
+        val f = correction(word, prev, lang, ctx) ?: return null
         return if (f.confidence >= minConf) f.word else null
     }
 

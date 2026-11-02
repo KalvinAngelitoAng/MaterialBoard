@@ -164,6 +164,7 @@ class SettingsActivity : Activity() {
         segments("Seberapa berani koreksi otomatis", listOf("Hati-hati", "Seimbang", "Berani"), { prefs.acLevel }) { prefs.acLevel = it }
         card.addView(label("Hati-hati hanya mengganti kata kalau sangat yakin. Berani lebih sering mengganti, tapi lebih sering salah. Kalau ragu, kata aslimu tetap dan pilihannya muncul di bar saran.", 12f, SUB, false)
             .apply { setPadding(0, dp(4), 0, dp(4)) })
+        switchRow("Prediksi pintar (AI kecil)", "Memakai model bahasa di HP agar saran kata dan koreksi peka terhadap kalimat. Hanya aktif kalau file nekolm.bin ada di aplikasi", { prefs.smartLm }) { prefs.smartLm = it }
         switchRow("Saran emoji", "Emoji muncul di bar saran setelah kata seperti \"love\" atau \"kucing\"", { prefs.emojiSuggest }) { prefs.emojiSuggest = it }
         switchRow("Spasi dua kali jadi titik", null, { prefs.doubleSpace }) { prefs.doubleSpace = it }
         card.addView(label("Tip: tahan spasi untuk ganti bahasa, geser di spasi untuk memindah kursor, geser tombol hapus ke kiri untuk menghapus beberapa kata.", 13f, SUB, false)

@@ -101,6 +101,25 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     private val word = StringBuilder()
     private var prevWord = ""
+
+    // The words before the one being typed, for the language model (see WordContext.kt).
+    private val wctx = WordContext { isWordChar(it) }
+    private var lmModel: NekoLM? = null
+    private var lmTried = false
+
+    /** Every place that finishes a word goes through here, so prevWord and the longer context stay in step. */
+    private fun setPrev(x: String) {
+        prevWord = x
+        wctx.push(x)
+    }
+
+    /** What the language model reads; empty when there is no model. */
+    private fun lmContext(): List<String> = if (predictor.lm == null) emptyList() else wctx.forModel()
+
+    /** Loads the language model once (in the background) and switches it on or off with the setting. */
+    private fun applyLm() {
+        predictor.lm = if (prefs.smartLm) lmModel else null
+    }
     private var lang = 2
     private var secure = false      // password-like field: no suggestions, no learning
     private var plain = false       // email / url / no-suggestion field: no autocorrect
@@ -371,6 +390,10 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         startShotWatch()
         refreshPill()
         if (prefs.emojiSuggest && !EmojiData.wordsReady()) Thread { EmojiData.ensureWordsLoaded(this) }.start()
+        if (!lmTried) {
+            lmTried = true
+            Thread { lmModel = NekoLM.load(this); ui.post { if (!destroyed) applyLm() } }.start()   // no file = no model
+        } else applyLm()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -383,7 +406,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         super.onFinishInput()
         predictor.saveAsync()
         word.setLength(0)
-        prevWord = ""
+        setPrev("")
     }
 
     override fun onDestroy() {
@@ -442,6 +465,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         var k = j
         while (k > 0 && isWordChar(t[k - 1])) k--
         prevWord = if (boundary || k == j) "" else t.subSequence(k, j).toString().lowercase()
+        wctx.rebuild(t, i)
     }
 
     // ---------- KeyboardView.Listener ----------
@@ -523,7 +547,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         lastCorrection = null
         if (word.isNotEmpty()) finishWord(ic, s)
         ic.commitText(s, 1)
-        if (s != " ") prevWord = if (".!?".contains(s)) "" else prevWord
+        if (".!?".contains(s)) setPrev("")
         updateSuggestions()
         scheduleSync()
     }
@@ -532,7 +556,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         val w = word.toString()
         var final = w
         if (autoCorrectOn() && !w.endsWith("'")) {
-            val fix = predictor.correct(w, prevWord, lang, acTau())
+            val fix = predictor.correct(w, prevWord, lang, acTau(), lmContext())
             if (fix != null && fix != w) {
                 ic.deleteSurroundingText(w.length, 0)
                 ic.commitText(fix, 1)
@@ -542,7 +566,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         }
         if (!secure) predictor.observe(final)
         if (canLearn()) predictor.learn(prevWord, final)
-        prevWord = final.lowercase()
+        setPrev(final.lowercase())
         word.setLength(0)
     }
 
@@ -589,7 +613,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         val noAction = ei == null || (ei.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0 ||
                 action == EditorInfo.IME_ACTION_NONE || action == EditorInfo.IME_ACTION_UNSPECIFIED
         if (noAction) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER) else ic.performEditorAction(action)
-        prevWord = ""
+        setPrev("")
         scheduleSync()
     }
 
@@ -660,7 +684,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         ic.commitText("$best ", 1)
         if (!secure) predictor.observe(best)
         if (canLearn()) predictor.learn(prevWord, best)
-        prevWord = best.lowercase()
+        setPrev(best.lowercase())
         word.setLength(0)
         lastCorrection = null
         spaceFromSuggestion = true
@@ -683,7 +707,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         ic.commitText("$s ", 1)
         glideText = "$s "
         if (canLearn()) { predictor.accept(s); predictor.learn(prevWord, s) }
-        prevWord = s.lowercase()
+        setPrev(s.lowercase())
     }
 
     // ---------- clipboard ----------
@@ -936,30 +960,31 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         val on = prefs.suggestions
         val tau = acTau()
         val emojiOn = prefs.emojiSuggest && !glideActive
+        val ctx = lmContext()
         val mine = ++seq
         exec?.execute {
             if (mine != seq) return@execute          // a newer key press already replaced this request: do not compute it
-            val r = computeSugg(w, prev, l, ac, cap, sec, on, tau, emojiOn)
+            val r = computeSugg(w, prev, l, ac, cap, sec, on, tau, emojiOn, ctx)
             ui.post { if (!destroyed && mine == seq) showSugg(r) }
         }
     }
 
     private fun computeSugg(w: String, prev: String, l: Int, ac: Boolean, cap: Boolean, sec: Boolean, on: Boolean,
-                            tau: Double, emojiOn: Boolean): Sugg {
+                            tau: Double, emojiOn: Boolean, ctx: List<String>): Sugg {
         if (sec) return Sugg(arrayOfNulls(3), false, true, -1)
         if (!on || (w.isEmpty() && prev.isEmpty())) return Sugg(arrayOfNulls(3), true, false, -1)
         val unknown = w.isNotEmpty() && !predictor.isKnown(w, l)
         val list = ArrayList<String>()
         var applies = false   // will space replace the typed word by the first entry?
         if (unknown && ac) {
-            val fix = predictor.correction(w, prev, l)
+            val fix = predictor.correction(w, prev, l, ctx)
             if (fix != null) {
                 list.add(fix.word)
                 for (o in fix.others) if (o !in list) list.add(o)
                 applies = fix.confidence >= tau
             }
         }
-        for (s in predictor.suggest(w, prev, l, 3)) {
+        for (s in predictor.suggest(w, prev, l, 3, ctx)) {
             val c = Predictor.properCase(s, w, cap)
             if (c !in list && c != w) list.add(c)
         }
@@ -1012,7 +1037,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         ic.commitText("$s ", 1)
         if (!secure) predictor.observe(s)
         if (canLearn()) { predictor.accept(s); predictor.learn(prevWord, s) }
-        prevWord = s.lowercase()
+        setPrev(s.lowercase())
         word.setLength(0)
         lastCorrection = null
         spaceFromSuggestion = true
