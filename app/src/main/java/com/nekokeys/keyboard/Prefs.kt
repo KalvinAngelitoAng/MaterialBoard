@@ -4,28 +4,77 @@ import android.content.Context
 
 /** All settings live in app-private SharedPreferences. Nothing leaves the device. */
 class Prefs(context: Context) {
-    private val sp = context.applicationContext.getSharedPreferences("nekokeys", Context.MODE_PRIVATE)
+    val ctx: Context = context.applicationContext ?: context
+    private val sp = ctx.getSharedPreferences("nekokeys", Context.MODE_PRIVATE)
 
     private fun i(k: String, d: Int) = sp.getInt(k, d)
     private fun b(k: String, d: Boolean) = sp.getBoolean(k, d)
     private fun put(k: String, v: Int) = sp.edit().putInt(k, v).apply()
     private fun put(k: String, v: Boolean) = sp.edit().putBoolean(k, v).apply()
+    private fun put(k: String, v: String) = sp.edit().putString(k, v).apply()
 
-    var theme: Int
-        get() = i("theme", 0)
-        set(v) = put("theme", v)
-    var accent: Int // 0 = use theme accent
-        get() = i("accent", 0)
-        set(v) = put("accent", v)
+    // ---------- look (materialBoard) ----------
+    /** "dynamic" (wallpaper colors, Android 12+), a palette id from PALETTES, or "custom" (customSeed). */
+    var palette: String
+        get() = sp.getString("palette", null) ?: migratedPalette()
+        set(v) = put("palette", v)
+    /** 0 = follow the phone, 1 = always light, 2 = always dark. */
+    var darkMode: Int
+        get() = i("darkMode", if (!sp.contains("palette") && sp.contains("theme")) migratedDark() else 0)
+        set(v) = put("darkMode", v)
+    var amoled: Boolean // pure black surfaces in dark mode
+        get() = b("amoled", sp.getInt("theme", -1) == 4)
+        set(v) = put("amoled", v)
+    var customSeed: Int
+        get() = i("customSeed", if (sp.contains("accent") && sp.getInt("accent", 0) != 0) sp.getInt("accent", 0) else 0xFF6A4CA8.toInt())
+        set(v) = put("customSeed", v)
+    /** 0 = Bulat (rounded keys), 1 = Kotak (squarer keys), 2 = Polos (letters without a key shape). */
+    var keyShape: Int
+        get() = i("keyShape", if (sp.contains("borderless") && !sp.getBoolean("borderless", true)) 0 else if (sp.contains("borderless")) 2 else 0)
+        set(v) = put("keyShape", v)
+
+    /** Users of the old theme picker keep a close match: Keqing/Lilac/Electro/Sakura -> purple, Classic -> ink, AMOLED -> graphite, Nord -> teal. */
+    private fun migratedPalette(): String {
+        if (!sp.contains("theme")) return if (android.os.Build.VERSION.SDK_INT >= 31) PALETTE_DYNAMIC else "ink"
+        return when (sp.getInt("theme", 0)) { 0, 1, 2, 5 -> "keqing"; 3 -> "ink"; 4 -> "graphite"; 6 -> "teal"; else -> PALETTE_CUSTOM }
+    }
+    private fun migratedDark(): Int = when (sp.getInt("theme", 0)) { 1, 5 -> 1; else -> 2 }
+
+    // ---------- motion ----------
+    /** 0 = full, 1 = calm (no bounce), 2 = off. */
+    var motionLevel: Int
+        get() = i("motionLevel", 0)
+        set(v) = put("motionLevel", v)
+    fun motionSpeed(key: String) = i("mS_$key", 100)
+    fun motionBounce(key: String, def: Int) = i("mB_$key", def)
+    fun setMotion(key: String, speed: Int, bounce: Int) = sp.edit().putInt("mS_$key", speed).putInt("mB_$key", bounce).apply()
+    fun resetMotion(key: String) = sp.edit().remove("mS_$key").remove("mB_$key").apply()
+    /** Changes whenever a motion setting changes, so caches know when to reload. */
+    var motionStamp: Int
+        get() = i("motionStamp", 0)
+        set(v) = put("motionStamp", v)
+
     var keyHeight: Int
         get() = i("keyHeight", 54)
         set(v) = put("keyHeight", v)
     var corner: Int
         get() = i("corner", 10)
         set(v) = put("corner", v)
-    var language: Int // 0 = English, 1 = Indonesia, 2 = both
+    var language: Int // 0 = English, 1 = Indonesia, 2 = both, 3 = Japanese (romaji -> kana -> kanji)
         get() = i("language", 2)
         set(v) = put("language", v)
+    var japaneseInCycle: Boolean // long-press space also switches to Japanese
+        get() = b("japaneseInCycle", true)
+        set(v) = put("japaneseInCycle", v)
+    var jaFullSpace: Boolean // space in Japanese mode types a full-width space (　)
+        get() = b("jaFullSpace", false)
+        set(v) = put("jaFullSpace", v)
+    var jaPredict: Boolean // completions in the Japanese candidate bar while typing
+        get() = b("jaPredict", true)
+        set(v) = put("jaPredict", v)
+    var jaNextWord: Boolean // after a commit, suggest words that followed it before
+        get() = b("jaNextWord", true)
+        set(v) = put("jaNextWord", v)
     var haptics: Boolean
         get() = b("haptics", true)
         set(v) = put("haptics", v)
@@ -79,21 +128,12 @@ class Prefs(context: Context) {
         get() = b("screenshots", false)
         set(v) = put("screenshots", v)
 
-    var customBg: Int
-        get() = i("customBg", 0xFF181321.toInt())
-        set(v) = put("customBg", v)
-    var customText: Int
-        get() = i("customText", 0xFFEFE8FF.toInt())
-        set(v) = put("customText", v)
     var wallpaper: Boolean
         get() = b("wallpaper", false)
         set(v) = put("wallpaper", v)
     var wallpaperDim: Int
         get() = i("wallpaperDim", 45)
         set(v) = put("wallpaperDim", v)
-    var borderless: Boolean
-        get() = b("borderless", true)
-        set(v) = put("borderless", v)
     var glide: Boolean
         get() = b("glide", true)
         set(v) = put("glide", v)

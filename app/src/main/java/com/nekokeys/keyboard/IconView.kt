@@ -12,7 +12,9 @@ class IconView(context: Context, kind: Int = GHOST, color: Int = Color.WHITE) : 
         const val GHOST = 0; const val CHECK = 1; const val CLIP = 2; const val TRASH = 3
         const val PIN = 4; const val BACK = 5; const val ONEHAND = 6; const val SWAP = 7; const val EXPAND = 8
         const val FACE = 9; const val GEAR = 10; const val PLUS = 11; const val BACKSPACE = 12; const val NEKO = 13
-        const val SEARCH = 14; const val CLOSE = 15
+        const val SEARCH = 14; const val CLOSE = 15; const val CHEV_DOWN = 16; const val CHEV_UP = 17
+        const val CHEV_RIGHT = 18; const val PALETTE = 19; const val KEYBOARD = 20; const val LOCK = 21; const val MOTION = 22
+        const val INFO = 23; const val IMAGE = 24; const val GLOBE = 25
         const val CAT = 100 // CAT + n = emoji category n
     }
 
@@ -48,6 +50,16 @@ class IconView(context: Context, kind: Int = GHOST, color: Int = Color.WHITE) : 
             NEKO -> Icons.neko(c, cx, cy, s * 1.1f, p)
             SEARCH -> Icons.search(c, cx, cy, s, p)
             CLOSE -> Icons.close(c, cx, cy, s, p)
+            CHEV_DOWN -> Icons.chevron(c, cx, cy, s, p, false)
+            CHEV_UP -> Icons.chevron(c, cx, cy, s, p, true)
+            CHEV_RIGHT -> Icons.chevronRight(c, cx, cy, s, p)
+            PALETTE -> Icons.palette(c, cx, cy, s, p)
+            KEYBOARD -> Icons.keyboard(c, cx, cy, s, p)
+            LOCK -> Icons.lock(c, cx, cy, s, p)
+            MOTION -> Icons.motion(c, cx, cy, s, p)
+            INFO -> Icons.info(c, cx, cy, s, p)
+            IMAGE -> Icons.image(c, cx, cy, s, p)
+            GLOBE -> Icons.globe(c, cx, cy, s, p)
             else -> if (kind >= CAT) Icons.cat(c, kind - CAT, cx, cy, s, p)
         }
     }

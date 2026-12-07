@@ -49,7 +49,7 @@ class EmojiPanel(private val ctx: Context, private val host: Host) : LinearLayou
         arrayOf("Recent emoji", "Smileys and emotions", "People", "Animals and nature", "Food and drink",
             "Travel and places", "Activities", "Objects", "Symbols", "Flags")
 
-    private var theme = THEMES[0]
+    private var theme = PALETTES[0].light
     private var transparent = false
     private var mode = 0 // 0 emoji, 1 kaomoji, 2 collection
     private var curCat = 1                 // category the list is currently scrolled to
