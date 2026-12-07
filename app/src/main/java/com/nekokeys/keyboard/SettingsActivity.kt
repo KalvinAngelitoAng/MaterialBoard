@@ -5,8 +5,6 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -19,10 +17,8 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
-import android.view.ViewAnimationUtils
 import android.view.ViewGroup
 import android.view.WindowInsetsController
-import android.view.animation.PathInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -32,7 +28,6 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import kotlin.math.hypot
 
 /**
  * materialBoard's settings app, Material 3 Expressive, all hand-built views (no libraries).
@@ -68,6 +63,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actionBar?.hide()
         prefs = Prefs(this)
         Motion.load(prefs)
         t = themeOf(prefs)
@@ -75,7 +71,7 @@ class SettingsActivity : Activity() {
         setContentView(host)
         savedInstanceState?.getStringArrayList("stack")?.let { if (it.isNotEmpty()) { stack.clear(); stack.addAll(it) } }
         applyWindow()
-        show(null)
+        show()
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -91,7 +87,7 @@ class SettingsActivity : Activity() {
         // the statistics can have changed while the learned-data screen was open
         if (openedData) {
             openedData = false
-            if (stack.last() == PRIVACY && current != null) { rememberScroll(); host.removeView(current); current = null; show(null) }
+            if (stack.last() == PRIVACY && current != null) { rememberScroll(); host.removeView(current); current = null; show() }
         }
     }
 
@@ -112,11 +108,11 @@ class SettingsActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (stack.size > 1) { scrollMemo.remove(stack.last()); stack.removeAt(stack.size - 1); show(false) }
+        if (stack.size > 1) { scrollMemo.remove(stack.last()); stack.removeAt(stack.size - 1); show() }
         else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
-    private fun go(screen: String) { rememberScroll(); stack.add(screen); show(true) }
+    private fun go(screen: String) { rememberScroll(); stack.add(screen); show() }
 
     private fun applyWindow() {
         window.statusBarColor = t.surface
@@ -132,58 +128,27 @@ class SettingsActivity : Activity() {
 
     private fun rememberScroll() { (current as? ScrollView)?.let { scrollMemo[stack.last()] = it.scrollY } }
 
-    /** Builds the top screen. [forward]: true = push, false = pop, null = no transition. */
-    private fun show(forward: Boolean?) {
+    /** Builds the top screen and replaces the old one. */
+    private fun show() {
         val old = current
         releasePreview()
         val v = build(stack.last())
         current = v
         host.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         scrollMemo[stack.last()]?.let { y -> v.post { (v as? ScrollView)?.scrollTo(0, y) } }
-        if (old == null || forward == null) { old?.let { host.removeView(it) }; return }
-        val w = host.width.toFloat().coerceAtLeast(1f)
-        val dir = if (forward) 1f else -1f
-        v.translationX = w * 0.22f * dir; v.alpha = 0f
-        Anim.run(v, 380f, 2f * 1f * Math.sqrt(380.0).toFloat(), { p ->
-            v.translationX = w * 0.22f * dir * (1 - p); v.alpha = p.coerceIn(0f, 1f)
-            old.translationX = -w * 0.12f * dir * p; old.alpha = (1 - p * 1.6f).coerceIn(0f, 1f)
-        }) { host.removeView(old) }
+        // screens switch instantly (no slide): motion is kept for touch feedback only
+        old?.let { host.removeView(it) }
     }
 
-    /** New colors spread from (x, y) in host coordinates over a snapshot of the old screen. */
-    private fun retheme(from: View?) {
+    /** Rebuilds the screen in the new colors (instantly, no reveal). */
+    private fun retheme() {
         val old = current ?: return
         rememberScroll()
         t = themeOf(prefs)
-        if (Motion.level == Motion.OFF || host.width == 0 || from == null) { applyWindow(); host.removeView(old); current = null; show(null); return }
-        val bmp = try { Bitmap.createBitmap(host.width, host.height, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) { null }
-        if (bmp == null) { applyWindow(); host.removeView(old); current = null; show(null); return }
-        host.draw(Canvas(bmp))
-        val snap = ImageView(this).apply { setImageBitmap(bmp) }
-        host.addView(snap, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        applyWindow()
         host.removeView(old)
         current = null
-        show(null)
-        applyWindow()
-        val loc = IntArray(2); val hl = IntArray(2)
-        from.getLocationInWindow(loc); host.getLocationInWindow(hl)
-        val cx = loc[0] - hl[0] + from.width / 2; val cy = loc[1] - hl[1] + from.height / 2
-        val nv = current ?: return
-        nv.visibility = View.INVISIBLE
-        nv.post {
-            nv.visibility = View.VISIBLE
-            val r = hypot(maxOf(cx, host.width - cx).toDouble(), maxOf(cy, host.height - cy).toDouble()).toFloat()
-            try {
-                ViewAnimationUtils.createCircularReveal(nv, cx, cy, 0f, r).apply {
-                    duration = (520 * 100 / prefs.motionSpeed("ui").coerceIn(40, 250)).toLong()
-                    interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
-                    addListener(object : android.animation.AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(a: android.animation.Animator) { host.removeView(snap); bmp.recycle() }
-                    })
-                    start()
-                }
-            } catch (e: Exception) { host.removeView(snap); bmp.recycle() }
-        }
+        show()
     }
 
     private fun build(screen: String): View = when (screen) {
@@ -268,7 +233,11 @@ class SettingsActivity : Activity() {
         tc.addView(text(title, 16f, if (highlight) 600 else 500, fg))
         if (sub != null) tc.addView(text(sub, 14f, 400, if (highlight) fg else t.onSurfaceVariant), lp(top = dp(2)))
         r.addView(tc, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (trailing != null) r.addView(trailing, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
+        if (trailing != null) {
+            val own = trailing.layoutParams
+            r.addView(trailing, LinearLayout.LayoutParams(own?.width ?: ViewGroup.LayoutParams.WRAP_CONTENT, own?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { leftMargin = dp(12); gravity = Gravity.CENTER_VERTICAL })
+        }
         if (onClick != null) { r.isClickable = true; r.setOnClickListener { onClick() } }
         return r
     }
@@ -339,7 +308,7 @@ class SettingsActivity : Activity() {
 
     private fun previewBlock(col: LinearLayout, hint: String) {
         val box = FrameLayout(this).apply { background = rounded(themeOf(prefs).surfaceContainer, 28f); clipToOutline = true }
-        val inner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(4), 0, dp(4)) }
+        val inner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(4), 0, dp(4)); clipChildren = false }
         val bar = SuggStrip(this).apply { setColors(themeOf(prefs)) }
         inner.addView(bar, lp(h = dp(48)))
         val kb = KeyboardView(this)
@@ -403,7 +372,7 @@ class SettingsActivity : Activity() {
         if (state == lastSetup) return
         val first = lastSetup == -1
         lastSetup = state
-        if (!first && stack.last() == HOME && current != null) { rememberScroll(); host.removeView(current); current = null; show(null) }
+        if (!first && stack.last() == HOME && current != null) { rememberScroll(); host.removeView(current); current = null; show() }
     }
 
     private fun homeScreen(): View {
@@ -485,7 +454,7 @@ class SettingsActivity : Activity() {
         tc.addView(text(tl.title, 16f, 600, t.onSurface))
         tc.addView(text(tl.sub, 14f, 400, t.onSurfaceVariant).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         v.addView(tc, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        v.setOnClickListener { shape.wiggle(); v.postDelayed({ go(tl.target) }, 90) }
+        v.setOnClickListener { go(tl.target) }
         Anim.pressable(v, 0.97f)
         return v
     }
@@ -566,8 +535,9 @@ class SettingsActivity : Activity() {
             val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
             val sw = PaletteSwatch(this, colors).apply { this.t = this@SettingsActivity.t; setInitial(prefs.palette == id); contentDescription = label }
             sw.setOnClickListener {
-                if (id == PALETTE_CUSTOM) colorDialog("Warna kustom", prefs.customSeed) { c -> prefs.customSeed = c; prefs.palette = PALETTE_CUSTOM; retheme(sw) }
-                else if (prefs.palette != id) { prefs.palette = id; retheme(sw) }
+                // let the swatch finish its little morph + check before the screen switches colors
+                if (id == PALETTE_CUSTOM) colorDialog("Warna kustom", prefs.customSeed) { c -> prefs.customSeed = c; prefs.palette = PALETTE_CUSTOM; sw.chosen = true; sw.postDelayed({ retheme() }, 260) }
+                else if (prefs.palette != id) { prefs.palette = id; sw.chosen = true; sw.postDelayed({ retheme() }, 260) }
             }
             cell.addView(sw)
             cell.addView(text(label, 12f, if (prefs.palette == id) 600 else 500, if (prefs.palette == id) t.onSurface else t.onSurfaceVariant).apply {
@@ -581,10 +551,10 @@ class SettingsActivity : Activity() {
 
         Group(col).apply {
             val modeGroup = buttonGroup(listOf("Otomatis", "Terang", "Gelap"), prefs.darkMode.coerceIn(0, 2)) { }
-            modeGroup.onSelect = { i -> prefs.darkMode = i; modeGroup.postDelayed({ retheme(modeGroup) }, 120) }
+            modeGroup.onSelect = { i -> prefs.darkMode = i; modeGroup.postDelayed({ retheme() }, 220) }
             add(groupRow("Mode", "Otomatis mengikuti pengaturan HP", modeGroup))
             add(switchRow("Hitam pekat", "Latar hitam murni saat mode gelap (hemat baterai di layar AMOLED)", { prefs.amoled }) { v ->
-                prefs.amoled = v; if (isDark(prefs)) current?.postDelayed({ retheme(current) }, 150)
+                prefs.amoled = v; if (isDark(prefs)) current?.postDelayed({ retheme() }, 150)
             })
         }.done()
 
@@ -607,7 +577,7 @@ class SettingsActivity : Activity() {
                 add(switchRow("Pakai foto latar", null, { prefs.wallpaper }) { prefs.wallpaper = it })
                 add(sliderRow("Redupkan", 0, 85, " %", { prefs.wallpaperDim }) { prefs.wallpaperDim = it })
                 add(row("Hapus foto", null, IconView.TRASH) {
-                    prefs.wallpaper = false; WallpaperStore.clear(this@SettingsActivity); applyPreviewBg(); rememberScroll(); host.removeView(current); current = null; show(null)
+                    prefs.wallpaper = false; WallpaperStore.clear(this@SettingsActivity); applyPreviewBg(); rememberScroll(); host.removeView(current); current = null; show()
                 })
             }
         }.done()
@@ -657,7 +627,7 @@ class SettingsActivity : Activity() {
         col.addView(button("Kembalikan semua ke bawaan", 1) {
             for (s in Motion.SPECS) prefs.resetMotion(s.key)
             prefs.motionLevel = 0; bumpMotion()
-            rememberScroll(); host.removeView(current); current = null; show(null)
+            rememberScroll(); host.removeView(current); current = null; show()
         }, lp(w = ViewGroup.LayoutParams.WRAP_CONTENT, top = dp(16)))
         return sv
     }
@@ -686,7 +656,7 @@ class SettingsActivity : Activity() {
                 add(row(LANGS[i], subs[i], -1, if (sel) IconView(this@SettingsActivity, IconView.CHECK, t.onPrimaryContainer).apply {
                     isClickable = false; layoutParams = ViewGroup.LayoutParams(dp(24), dp(24))
                 } else null, highlight = sel) {
-                    if (prefs.language != i) { prefs.language = i; rememberScroll(); host.removeView(current); current = null; show(null) }
+                    if (prefs.language != i) { prefs.language = i; rememberScroll(); host.removeView(current); current = null; show() }
                 })
             }
         }.done()
@@ -819,7 +789,7 @@ class SettingsActivity : Activity() {
                     if (ok) {
                         prefs.wallpaper = true
                         wpPrev?.release(); wpPrev = null
-                        rememberScroll(); current?.let { host.removeView(it) }; current = null; show(null)
+                        rememberScroll(); current?.let { host.removeView(it) }; current = null; show()
                     } else toast("Gagal membaca gambar")
                 }
             }.start()
@@ -832,7 +802,7 @@ class SettingsActivity : Activity() {
             val ok = res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED
             prefs.screenshots = ok
             if (!ok) toast("Izin ditolak")
-            rememberScroll(); current?.let { host.removeView(it) }; current = null; show(null)
+            rememberScroll(); current?.let { host.removeView(it) }; current = null; show()
         }
     }
 

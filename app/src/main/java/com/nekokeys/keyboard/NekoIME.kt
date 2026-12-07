@@ -204,6 +204,8 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         emojiPanel.visibility = View.GONE
         jaGrid = JaCandView(this, true).apply { onPick = { jaPick(it) }; visibility = View.GONE }
         column = LinearLayout(this).apply {
+            clipChildren = false          // the key preview bubble of the top row rises over the suggestion bar
+            clipToPadding = false
             orientation = LinearLayout.VERTICAL
             addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(BAR_DP)))
             // the emoji panel is above the keyboard: during emoji search both are visible (results over keys)
@@ -213,7 +215,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
             addView(jaGrid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(200)))
         }
         side = buildSide()
-        root = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        root = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
         applyAll()
         return root
     }

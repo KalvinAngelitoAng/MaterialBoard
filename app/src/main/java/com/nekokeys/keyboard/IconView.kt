@@ -28,6 +28,12 @@ class IconView(context: Context, kind: Int = GHOST, color: Int = Color.WHITE) : 
 
     init { isClickable = true }
 
+    /** wrap_content = 24 dp; exact / match_parent sizes are respected as before. */
+    override fun onMeasure(w: Int, h: Int) {
+        val d = (24 * resources.displayMetrics.density).toInt()
+        setMeasuredDimension(resolveSize(d, w), resolveSize(d, h))
+    }
+
     override fun onDraw(c: Canvas) {
         p.color = color
         val s = min(width, height) * 0.2f
