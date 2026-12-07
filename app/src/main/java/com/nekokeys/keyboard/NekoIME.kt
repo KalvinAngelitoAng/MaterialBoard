@@ -15,7 +15,11 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.BackgroundColorSpan
+import android.text.style.UnderlineSpan
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -37,13 +41,21 @@ import java.util.concurrent.Executors
 
 class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, EmojiPanel.Host {
 
+    private companion object {
+        /** Japanese punctuation that goes into the text being composed (so it converts together with it). */
+        val JA_PUNCT = setOf("、", "。", "？", "！", "・", "〜", "「", "」", "，", "．", "…")
+        /** Keys that become full-width in Japanese mode. */
+        val JA_FULL = mapOf("?" to "？", "!" to "！", "~" to "〜")
+        const val BAR_DP = 50
+    }
+
     private class Correction(val original: String, val fixed: String, val sep: String)
     /** [literalIdx]: slot that shows the typed word in quotes (what space will keep), or -1. [emoji]: emoji offered in the last slot. */
     private class Sugg(val vals: Array<String?>, val toolbar: Boolean, val secure: Boolean, val literalIdx: Int, val emoji: String? = null)
     private var emojiSlot = -1
     private fun acTau() = Tune.levelTau[prefs.acLevel.coerceIn(0, Tune.levelTau.size - 1)]
 
-    private val langNames = arrayOf("English", "Indonesia", "EN • ID")
+    private val langNames = arrayOf("English", "Indonesia", "EN • ID", "日本語")
 
     private lateinit var prefs: Prefs
     private lateinit var predictor: Predictor
@@ -65,8 +77,8 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     private lateinit var sideSwap: IconView
     private lateinit var sideExpand: IconView
     private lateinit var cm: ClipboardManager
-    private val slots = ArrayList<TextView>()
-    private val dividers = ArrayList<View>()
+    private lateinit var sugg: SuggStrip
+    private val toolBtns = ArrayList<IconView>()
 
     // clipboard pill: the newest copied text / image / screenshot, shown in the bar until used or expired
     private class PillData(val key: String, val time: Long, val text: String?, val uri: Uri?, val mime: String?,
@@ -121,6 +133,23 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         predictor.lm = if (prefs.smartLm) lmModel else null
     }
     private var lang = 2
+    /** The language the word predictor works in (it knows English / Indonesian only). */
+    private val plang get() = if (lang == 3) 2 else lang
+
+    // ---------- Japanese (lang == 3) ----------
+    private val jc = JaComposer()
+    private var jaCands: List<JaCand> = emptyList()
+    private var jaSel = -1                 // >= 0 while converting (after the convert key): the highlighted candidate
+    private var jaSeq = 0
+    private var jaPrev = ""                // last committed Japanese word, for next-word suggestions
+    private var jaPanelOpen = false
+    private lateinit var jaRow: LinearLayout
+    private lateinit var jaStrip: JaCandView
+    private lateinit var jaMore: IconView
+    private lateinit var jaGrid: JaCandView
+    /** Japanese input is on for this field (not for passwords, e-mail or URL fields: those get plain letters). */
+    private val jaActive get() = lang == 3 && !secure && !plain && jaField
+    private var jaField = true             // a text field (number / phone / date fields type digits directly)
     private var secure = false      // password-like field: no suggestions, no learning
     private var plain = false       // email / url / no-suggestion field: no autocorrect
     private var noLearn = false     // app asked for no personalised learning
@@ -173,27 +202,36 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         clipPanel.visibility = View.GONE
         emojiPanel = EmojiPanel(this, this)
         emojiPanel.visibility = View.GONE
+        jaGrid = JaCandView(this, true).apply { onPick = { jaPick(it) }; visibility = View.GONE }
         column = LinearLayout(this).apply {
+            clipChildren = false          // the key preview bubble of the top row rises over the suggestion bar
+            clipToPadding = false
             orientation = LinearLayout.VERTICAL
-            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)))
+            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(BAR_DP)))
             // the emoji panel is above the keyboard: during emoji search both are visible (results over keys)
             addView(emojiPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(kb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(clipPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(jaGrid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(200)))
         }
         side = buildSide()
-        root = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        root = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
         applyAll()
         return root
     }
 
     private fun buildBar(): FrameLayout {
-        slots.clear()
-        dividers.clear()
+        toolBtns.clear()
         toolbar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun tb(kind: Int, action: () -> Unit): IconView = IconView(this, kind).apply {
-            setOnClickListener { action() }
-        }.also { toolbar.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)) }
+        // toolbar: round tonal buttons, each centred in an equal share of the bar
+        fun tb(kind: Int, action: () -> Unit): IconView {
+            val cell = FrameLayout(this)
+            val b = IconView(this, kind).apply { setOnClickListener { action() } }
+            cell.addView(b, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER))
+            toolbar.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            toolBtns.add(b)
+            return b
+        }
         tGear = tb(IconView.GEAR) { openSettings() }
         tClip = tb(IconView.CLIP) { openClip() }
         tOneHand = tb(IconView.ONEHAND) { prefs.oneHand = true; layoutOneHand(); updateBarIcons() }
@@ -202,23 +240,9 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         suggRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         ghostMini = IconView(this, IconView.GHOST).apply { setOnClickListener { prefs.incognito = false; refreshGhost() } }
         suggRow.addView(ghostMini, LinearLayout.LayoutParams(dp(36), ViewGroup.LayoutParams.MATCH_PARENT))
-        for (i in 0..2) {
-            val tv = TextView(this).apply {
-                textSize = 17f
-                gravity = Gravity.CENTER
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                setPadding(dp(6), 0, dp(6), 0)
-                setOnClickListener { pick(i) }
-            }
-            slots.add(tv)
-            suggRow.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-            if (i < 2) {
-                val d = View(this)
-                dividers.add(d)
-                suggRow.addView(d, LinearLayout.LayoutParams(dp(1), dp(18)))
-            }
-        }
+        sugg = SuggStrip(this).apply { onPick = { pick(it) } }
+        suggRow.addView(sugg, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        suggRow.addView(View(this), LinearLayout.LayoutParams(dp(36), 1))   // keeps the strip centred opposite the ghost
         suggRow.visibility = View.GONE
 
         pillIcon = IconView(this, IconView.CLIP).apply { isClickable = false }
@@ -249,10 +273,21 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
             visibility = View.GONE
             addView(pill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
+        jaStrip = JaCandView(this, false).apply { onPick = { jaPick(it) } }
+        jaMore = IconView(this, IconView.CHEV_DOWN).apply { setOnClickListener { jaTogglePanel() } }
+        val moreCell = FrameLayout(this).apply { addView(jaMore, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER)) }
+        jaRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            addView(jaStrip, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            addView(moreCell, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         return FrameLayout(this).apply {
             addView(toolbar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(suggRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(pillRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(jaRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
     }
 
@@ -291,8 +326,8 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     private fun refreshGhost() {
         val on = prefs.incognito
-        tGhost.color = if (on) theme.accent else theme.text and 0xCCFFFFFF.toInt()
-        tGhost.alpha = if (on) 1f else 0.7f
+        tGhost.color = if (on) theme.onTertiaryContainer else theme.onSurface
+        tGhost.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (on) theme.tertiaryContainer else theme.surfaceHighest) }
         ghostMini.color = theme.accent
         ghostMini.visibility = if (on) View.VISIBLE else View.INVISIBLE
     }
@@ -301,18 +336,22 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         val t = themeOf(prefs)
         theme = t
         kb.apply(prefs)
+        kb.japanese = jaActive
         kb.langLabel = langNames[lang]
-        slots.forEachIndexed { i, tv ->
-            tv.setTextColor(if (i == 1) t.accent else t.text)
-            tv.setTypeface(null, if (i == 1) Typeface.BOLD else Typeface.NORMAL)
-        }
-        dividers.forEach { it.setBackgroundColor(t.text and 0x33FFFFFF) }
-        pill.background = GradientDrawable().apply { setColor(t.pill); cornerRadius = dp(18).toFloat() }
+        jaUpdateLabels()
+        jaStrip.setColors(t)
+        jaGrid.setColors(t)
+        jaMore.color = t.onSecondaryContainer
+        jaMore.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(t.secondaryContainer) }
+        sugg.setColors(t)
+        for (b in toolBtns) b.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(t.surfaceHighest) }
+        pillText.typeface = MbFont.get(this, 500)
+        pill.background = GradientDrawable().apply { setColor(t.surfaceHigh); cornerRadius = dp(20).toFloat() }
         pillThumb.background = GradientDrawable().apply { setColor(t.key); cornerRadius = dp(6).toFloat() }
         pillText.setTextColor(t.text)
         pillIcon.color = t.accent
         pillClose.color = t.dim
-        for (v in listOf(tGear, tClip, tOneHand, sideSwap, sideExpand)) v.color = t.text and 0xCCFFFFFF.toInt()
+        for (v in listOf(tGear, tClip, tOneHand, sideSwap, sideExpand)) v.color = t.onSurface
         applyBackground(t)
         layoutOneHand()
         updateBarIcons()
@@ -376,7 +415,10 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
                 (type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0)
         noLearn = (ei.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
         capField = isText && !secure && !plain
-        if (!restarting) lang = prefs.language.coerceIn(0, 2)
+        jaField = isText
+        if (!restarting) lang = prefs.language.coerceIn(0, 3)
+        jaReset()
+        if (lang == 3) JaEngine.load(this)
         closePanels()
         applyAll()
         kb.page = if (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE ||
@@ -398,12 +440,20 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        if (!jc.isEmpty) {                       // keyboard closed while composing: keep the text as it is shown
+            currentInputConnection?.finishComposingText()
+            jc.clear(); jaSel = -1
+            jaHideCands(); jaUpdateLabels()
+        }
         stopShotWatch()
         closePanels()
     }
 
     override fun onFinishInput() {
         super.onFinishInput()
+        if (!jc.isEmpty) { jc.clear(); jaSel = -1 }
+        jaHideCands()
+        Thread { JaEngine.save() }.start()
         predictor.saveAsync()
         word.setLength(0)
         setPrev("")
@@ -419,6 +469,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         wp?.release()
         wp = null
         predictor.saveBlocking()
+        JaEngine.save()
         super.onDestroy()
     }
 
@@ -426,6 +477,19 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         super.onUpdateSelection(os, oe, ns, ne, cs, ce)
         selStart = ns
         selEnd = ne
+        if (!jc.isEmpty) {
+            // the cursor left the text being composed (tap elsewhere), or the app cleared the field: keep what is shown
+            val outside = cs >= 0 && ce >= 0 && (ns != ne || ns < cs || ns > ce)
+            val cleared = cs < 0 && ce < 0 && ns == 0 && ne == 0 && os != 0
+            if (outside || cleared) {
+                currentInputConnection?.finishComposingText()
+                jc.clear(); jaSel = -1; jaPrev = ""
+                jaClosePanel()
+                jaHideCands()
+                jaUpdateLabels()
+            }
+            return
+        }
         if (swipeAnchor < 0) scheduleSync()
     }
 
@@ -439,6 +503,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     private fun syncFromEditor() {
         val ic = currentInputConnection ?: return
+        if (jaActive) { if (jc.isEmpty) jaRequest(); return }
         parse(ic.getTextBeforeCursor(64, 0) ?: "")
         if (capField && kb.shift != 2) {
             val caps = ic.getCursorCapsMode(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES) != 0
@@ -475,6 +540,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     /** Swipe left on backspace: live-select N words before the cursor; released = deleted. */
     override fun onDeleteSwipe(words: Int) {
         if (searching) return
+        if (!jc.isEmpty) { jc.clear(); jaSel = -1; jaAfterEdit(); return }   // first swipe step drops the composition
         val ic = currentInputConnection ?: return
         if (swipeAnchor < 0) {
             if (selStart != selEnd) return
@@ -512,12 +578,13 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     }
 
     override fun onChar(s: String) {
-        if (searching) emojiPanel.searchChar(s) else typeText(s)
+        if (searching) emojiPanel.searchChar(s) else if (jaActive && jaChar(s)) return else typeText(s)
     }
 
     /** Types [s] into the text field (the normal path; emoji from the panel also come through here). */
     private fun typeText(s: String) {
         val ic = currentInputConnection ?: return
+        if (!jc.isEmpty) jaCommitCurrent()
         if (pillData != null) dismissPill()   // typing means the copied text is not wanted
         glideActive = false
         if (s.length == 1 && isWordChar(s[0]) && !(s[0] == '\'' && word.isEmpty())) {
@@ -556,7 +623,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         val w = word.toString()
         var final = w
         if (autoCorrectOn() && !w.endsWith("'")) {
-            val fix = predictor.correct(w, prevWord, lang, acTau(), lmContext())
+            val fix = predictor.correct(w, prevWord, plang, acTau(), lmContext())
             if (fix != null && fix != w) {
                 ic.deleteSurroundingText(w.length, 0)
                 ic.commitText(fix, 1)
@@ -572,6 +639,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     override fun onDelete() {
         if (searching) { emojiPanel.searchBackspace(); return }
+        if (jaActive && jaDelete()) return
         val ic = currentInputConnection ?: return
         if (glideActive) {
             glideActive = false
@@ -603,6 +671,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     override fun onEnter() {
         if (searching) { emojiPanel.closeSearch(); return }
+        if (!jc.isEmpty) { jaCommitCurrent(); return }
         val ic = currentInputConnection ?: return
         val ei = currentInputEditorInfo
         glideActive = false
@@ -619,6 +688,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     override fun onCursorMove(delta: Int) {
         if (searching) return
+        if (!jc.isEmpty) jaCommitCurrent()
         sendDownUpKeyEvents(if (delta < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT)
         lastCorrection = null
         glideActive = false
@@ -634,9 +704,15 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     /** Long-press on space cycles EN • ID -> English -> Indonesia (suggestions and glide follow). */
     override fun onLanguage() {
-        lang = (lang + 1) % 3
+        if (!jc.isEmpty) jaCommitKana()
+        val n = if (prefs.japaneseInCycle) 4 else 3
+        lang = (lang.coerceAtMost(n - 1) + 1) % n
         prefs.language = lang
-        kb.langLabel = langNames[lang]
+        if (lang == 3) JaEngine.load(this)
+        jaReset()
+        kb.japanese = jaActive
+        jaUpdateLabels()
+        if (!jaActive) kb.langLabel = langNames[lang]
         updateSuggestions()
     }
 
@@ -661,7 +737,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         kb.fillLetterCenters(cx, cy)
         val kw = kb.unitWidth()
         val prev = prevWord
-        val l = lang
+        val l = plang
         val cap = kb.shift != 0
         exec?.execute {
             val res = predictor.glide(gxs, gys, n, cx, cy, kw, l, prev)
@@ -695,7 +771,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         vals[1] = alts[0]
         vals[0] = alts.getOrNull(1)
         vals[2] = alts.getOrNull(2)
-        for (i in 0..2) slots[i].text = vals[i] ?: ""
+        sugg.set(vals, 1, -1)
         toolbar.visibility = View.GONE
         suggRow.visibility = View.VISIBLE
         scheduleSync()
@@ -708,6 +784,290 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         glideText = "$s "
         if (canLearn()) { predictor.accept(s); predictor.learn(prevWord, s) }
         setPrev(s.lowercase())
+    }
+
+    // ---------- Japanese input ----------
+    //
+    // Letters are typed as romaji into a composer that shows kana as composing (underlined) text. The candidate bar
+    // (computed off the main thread) offers conversions while typing; the space key (変換) converts and steps through
+    // candidates with the current one highlighted in the text; enter (確定) commits; backspace while converting goes
+    // back to the kana. A candidate that covers only the first phrase commits that part and the rest stays composing.
+
+    private fun jaReset() {
+        jc.clear()
+        jaSel = -1
+        jaPrev = ""
+        jaCands = emptyList()
+        if (::jaRow.isInitialized) { jaClosePanel(); jaHideCands(); jaUpdateLabels() }
+    }
+
+    /** Space shows 日本語 / 変換 / 次候補, enter shows 確定 while something is composed. */
+    private fun jaUpdateLabels() {
+        if (!::kb.isInitialized) return
+        if (!jaActive) { kb.enterLabel = null; return }
+        kb.langLabel = when { jc.isEmpty -> "日本語"; jaSel >= 0 -> "次候補"; else -> "変換" }
+        kb.enterLabel = if (jc.isEmpty) null else "確定"
+    }
+
+    /** Handles a key in Japanese mode. Returns false when the key should be typed normally. */
+    private fun jaChar(s: String): Boolean {
+        val ic = currentInputConnection ?: return false
+        if (pillData != null) dismissPill()
+        if (s == " ") {
+            if (jc.isEmpty) {
+                ic.commitText(if (prefs.jaFullSpace) "　" else " ", 1)
+                jaPrev = ""
+                jaRequest()
+                return true
+            }
+            jaConvertNext()
+            return true
+        }
+        val c = s[0]
+        val romaji = s.length == 1 && (c in 'a'..'z' || c == '-' || (c == '\'' && jc.pendingShown == "n"))
+        val mapped = when (s) { "ー" -> "-"; else -> null }
+        val intoComposition = romaji || mapped != null || (s.length == 1 && (c in 'A'..'Z' || c in '0'..'9')) ||
+            (!jc.isEmpty && s in JA_PUNCT)
+        if (!intoComposition) {
+            if (!jc.isEmpty) jaCommitCurrent()
+            if (s in JA_PUNCT || s in JA_FULL) {           // 、。 etc. with nothing composed: type them directly
+                ic.commitText(JA_FULL[s] ?: s, 1)
+                jaPrev = ""
+                jaRequest()
+                return true
+            }
+            return false
+        }
+        if (jaSel >= 0) jaCommitSelected()                  // typing after converting commits the conversion
+        when {
+            romaji -> jc.type(c)
+            mapped != null -> jc.type(mapped[0])
+            else -> jc.appendLiteral(JA_FULL[s] ?: s)
+        }
+        jaAfterEdit()
+        return true
+    }
+
+    /** Backspace: back from converting to kana, else remove the last kana / letter. False = nothing composed. */
+    private fun jaDelete(): Boolean {
+        if (jc.isEmpty) {
+            if (jaCands.isNotEmpty()) { jaPrev = ""; jaHideCands() }
+            return false
+        }
+        if (jaSel >= 0) {
+            jaSel = -1
+            jaAfterEdit()
+            return true
+        }
+        jc.backspace()
+        jaAfterEdit()
+        return true
+    }
+
+    private fun jaAfterEdit() {
+        val ic = currentInputConnection ?: return
+        if (jc.isEmpty) {
+            ic.setComposingText("", 1)
+            ic.finishComposingText()
+            jaSel = -1
+            jaClosePanel()
+            jaHideCands()
+        } else {
+            jaShowComposing()
+            jaRequest()
+        }
+        jaUpdateLabels()
+    }
+
+    /** Shows the composition; while converting, the chosen candidate replaces its part of the kana, highlighted. */
+    private fun jaShowComposing() {
+        val ic = currentInputConnection ?: return
+        val cand = jaCands.getOrNull(jaSel)
+        if (jaSel >= 0 && cand != null) {
+            val kana = jc.kana
+            val rest = if (cand.consumed < kana.length) kana.substring(cand.consumed) else ""
+            val text = cand.text + rest + jc.pendingShown
+            val sp = SpannableString(text)
+            sp.setSpan(BackgroundColorSpan((theme.accent and 0x00FFFFFF) or 0x66000000), 0, cand.text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sp.setSpan(UnderlineSpan(), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            ic.setComposingText(sp, 1)
+        } else {
+            ic.setComposingText(jc.display, 1)
+        }
+    }
+
+    /** Convert key: the first press converts and highlights the best candidate, every next press moves along. */
+    private fun jaConvertNext() {
+        if (jaSel < 0) {
+            jc.flush()                                       // a trailing n becomes ん before converting
+            val conv = JaEngine.ready()
+            if (conv == null) {
+                JaEngine.load(this) { ui.post { if (!destroyed && !jc.isEmpty && jaSel < 0) jaRequest() } }
+                Toast.makeText(this, "Kamus Jepang sedang disiapkan…", Toast.LENGTH_SHORT).show()
+                jaShowComposing()
+                return
+            }
+            ++jaSeq                                          // a pending typing-time request must not replace this list
+            val list = try { conv.candidates(jc.kana, false, jc.raw, jc.pendingShown) } catch (e: Exception) { emptyList() }
+            if (list.isEmpty()) return
+            jaCands = list
+            jaSel = 0
+        } else {
+            jaSel = (jaSel + 1) % jaCands.size.coerceAtLeast(1)
+        }
+        jaShowCandList()
+        jaShowComposing()
+        jaUpdateLabels()
+    }
+
+    /** Computes the candidate list in the background (newest request wins). */
+    private fun jaRequest() {
+        if (!::jaRow.isInitialized || destroyed || jaSel >= 0) return
+        val reading = jc.kana
+        val tail = jc.pendingShown
+        val raw = jc.raw
+        val prev = jaPrev
+        val empty = jc.isEmpty
+        val predict = prefs.jaPredict
+        val next = prefs.jaNextWord && !secure
+        val mine = ++jaSeq
+        val conv = JaEngine.ready()
+        if (conv == null) {
+            if (empty) { jaHideCands(); return }
+            JaEngine.load(this) { ui.post { if (!destroyed && mine == jaSeq) jaRequest() } }
+            val k = reading + tail
+            jaSetCands(listOf(JaCand(k, reading.length), JaCand(JaDict.toKatakana(reading) + tail, reading.length, kind = JaCand.KANA)))
+            return
+        }
+        exec?.execute {
+            if (mine != jaSeq) return@execute
+            val list = try {
+                when {
+                    empty && next -> conv.following(prev)
+                    empty -> emptyList()
+                    else -> conv.candidates(reading, predict, raw, tail)
+                }
+            } catch (e: Exception) { emptyList() }
+            ui.post { if (!destroyed && mine == jaSeq && jaSel < 0) jaSetCands(list) }
+        }
+    }
+
+    private fun jaSetCands(list: List<JaCand>) {
+        jaCands = list
+        if (list.isEmpty()) { jaHideCands(); return }
+        jaShowCandList()
+    }
+
+    private fun jaShowCandList() {
+        val texts = jaCands.map { it.text }
+        jaStrip.setItems(texts, jaSel)
+        if (jaPanelOpen) jaGrid.setItems(texts, jaSel)
+        jaMore.kind = if (jaPanelOpen) IconView.CHEV_UP else IconView.CHEV_DOWN
+        jaRow.visibility = View.VISIBLE
+        suggRow.visibility = View.GONE
+        barToolbarMode = false
+        applyPill()
+    }
+
+    private fun jaHideCands() {
+        jaCands = emptyList()
+        if (!::jaRow.isInitialized) return
+        jaRow.visibility = View.GONE
+        jaClosePanel()
+        barToolbarMode = true
+        applyPill()
+    }
+
+    /** A candidate was tapped (in the bar or the expanded list). */
+    private fun jaPick(i: Int) {
+        val c = jaCands.getOrNull(i) ?: return
+        jaClosePanel()
+        if (c.kind == JaCand.NEXT) {
+            currentInputConnection?.commitText(c.text, 1)
+            if (canLearn()) JaEngine.ready()?.let { conv -> conv.learn(c, true); conv.history.learnNext(jaPrev, c.segs[0].first, c.text) }
+            jaPrev = c.text
+            jaRequest()
+            return
+        }
+        if (jc.isEmpty) return
+        jaCommitCand(c, true)
+    }
+
+    /** Enter / another key: commits what is shown (the highlighted conversion, or the kana as typed). */
+    private fun jaCommitCurrent() {
+        if (jc.isEmpty) return
+        if (jaSel >= 0) jaCommitSelected() else jaCommitKana()
+    }
+
+    /** Commits everything the composition shows while converting: the highlighted candidate and any kana after it. */
+    private fun jaCommitSelected() {
+        val c = jaCands.getOrNull(jaSel)
+        if (c == null) { jaCommitKana(); return }
+        jaCommitCand(c, jaSel > 0, keepRest = false)
+    }
+
+    private fun jaCommitKana() {
+        val ic = currentInputConnection ?: return
+        jc.flush()
+        val t = jc.display
+        jc.clear()
+        jaSel = -1
+        ic.commitText(t, 1)
+        jaPrev = ""
+        jaClosePanel()
+        jaUpdateLabels()
+        jaRequest()
+    }
+
+    /** [keepRest]: a candidate for only the first part leaves the rest composing (a tap); false commits the rest as kana. */
+    private fun jaCommitCand(c: JaCand, explicit: Boolean, keepRest: Boolean = true) {
+        val ic = currentInputConnection ?: return
+        val wasConverting = jaSel >= 0
+        val kana = jc.kana
+        val kanaLen = kana.length
+        if (!keepRest && c.consumed < kanaLen) {
+            ic.commitText(c.text + kana.substring(c.consumed) + jc.pendingShown, 1)
+            jc.clear()
+        } else ic.commitText(c.text, 1)
+        val conv = JaEngine.ready()
+        if (conv != null && canLearn()) {
+            conv.learn(c, explicit)
+            c.segs.firstOrNull()?.let { conv.history.learnNext(jaPrev, it.first, it.second) }
+        }
+        jaPrev = c.segs.lastOrNull()?.second ?: ""
+        if (!jc.isEmpty) { if (c.consumed >= kanaLen) jc.clear() else jc.dropKana(c.consumed) }
+        jaSel = -1
+        if (jc.isEmpty) {
+            jaUpdateLabels()
+            jaRequest()                                       // next-word suggestions
+            return
+        }
+        // part of the reading is left: keep composing it; if we were converting, convert the rest right away
+        jaShowComposing()
+        if (wasConverting) jaConvertNext() else jaRequest()
+        jaUpdateLabels()
+    }
+
+    private fun jaTogglePanel() { if (jaPanelOpen) jaClosePanel() else jaOpenPanel() }
+
+    private fun jaOpenPanel() {
+        if (jaCands.isEmpty()) return
+        jaPanelOpen = true
+        jaGrid.layoutParams.height = kb.desiredHeight()
+        jaGrid.setItems(jaCands.map { it.text }, jaSel)
+        jaGrid.visibility = View.VISIBLE
+        kb.visibility = View.GONE
+        jaMore.kind = IconView.CHEV_UP
+        column.requestLayout()
+    }
+
+    private fun jaClosePanel() {
+        if (!jaPanelOpen || !::jaGrid.isInitialized) return
+        jaPanelOpen = false
+        jaGrid.visibility = View.GONE
+        kb.visibility = View.VISIBLE
+        jaMore.kind = IconView.CHEV_DOWN
+        column.requestLayout()
     }
 
     // ---------- clipboard ----------
@@ -738,7 +1098,9 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     private fun openEmoji() { showPanel(emojiPanel) { emojiPanel.show() } }
 
     private fun showPanel(p: View, show: () -> Unit) {
-        p.layoutParams.height = dp(46) + kb.desiredHeight()
+        if (!jc.isEmpty) jaCommitCurrent()
+        jaClosePanel()
+        p.layoutParams.height = dp(BAR_DP) + kb.desiredHeight()
         bar.visibility = View.GONE
         kb.visibility = View.GONE
         clipPanel.visibility = View.GONE
@@ -750,6 +1112,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     private fun closePanels() {
         if (!::clipPanel.isInitialized) return
+        jaClosePanel()
         if (searching) { searching = false; kb.page = searchPrevPage }
         clipPanel.visibility = View.GONE
         emojiPanel.visibility = View.GONE
@@ -788,7 +1151,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
             kb.visibility = View.VISIBLE
         } else {
             kb.page = searchPrevPage
-            emojiPanel.layoutParams.height = dp(46) + kb.desiredHeight()
+            emojiPanel.layoutParams.height = dp(BAR_DP) + kb.desiredHeight()
             kb.visibility = View.GONE
         }
         column.requestLayout()
@@ -799,6 +1162,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     }
 
     override fun onPasteText(s: String) {
+        if (!jc.isEmpty) jaCommitCurrent()
         currentInputConnection?.commitText(s, 1)
         afterPaste()
     }
@@ -951,9 +1315,10 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     private fun requestSuggestions() {
         if (!::bar.isInitialized || destroyed) return
+        if (jaActive) { if (jc.isEmpty) jaRequest(); return }
         val w = word.toString()
         val prev = prevWord
-        val l = lang
+        val l = plang
         val ac = autoCorrectOn()
         val cap = kb.shift != 0
         val sec = secure
@@ -1005,12 +1370,10 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     }
 
     private fun showSugg(r: Sugg) {
-        for (i in 0..2) {
-            vals[i] = r.vals[i]
-            slots[i].text = if (i == r.literalIdx) "\"${r.vals[i]}\"" else (r.vals[i] ?: "")
-        }
+        for (i in 0..2) vals[i] = r.vals[i]
         emojiSlot = if (r.emoji != null) 2 else -1
-        if (r.secure) slots[1].text = "Kolom aman"
+        if (r.secure) sugg.set(arrayOf(null, "Kolom aman", null), -1, -1)
+        else sugg.set(r.vals, 1, r.literalIdx)
         val showTool = r.toolbar
         suggRow.visibility = if (showTool) View.GONE else View.VISIBLE
         barToolbarMode = showTool

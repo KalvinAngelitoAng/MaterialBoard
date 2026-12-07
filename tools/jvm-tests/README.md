@@ -39,3 +39,21 @@ Simulasi pemakaian 10 tahun (7,3 juta kata, sekitar 40 detik) dan ukuran memori 
 
 `Test3` (akurasi massal), `Test5` (penyetelan autocorrect) dan `Test6` (penyetelan glide) dikompilasi terpisah
 karena nama fungsi bantunya sama. Jalankan semua perintah dari akar proyek (path aset bersifat relatif).
+
+`Test17` menguji input bahasa Jepang: aturan romaji → kana (seperti Gboard), konversi kana → kanji, isi daftar kandidat
+(frasa pertama, katakana, angka, kanji tunggal, prediksi), belajar dari pilihan, dan kecepatan. Butuh `ja_dict.bin` dan
+`ja_conn.bin` (`python3 tools/build_japanese.py path/ke/mozc`). Argumen opsional: `evaluation.tsv` milik Mozc untuk set uji regresinya.
+Tidak butuh android.jar:
+
+    kotlinc -d testout17 app/src/main/java/com/nekokeys/keyboard/{Ja{Dict,Romaji,Converter},Layouts}.kt tools/jvm-tests/Test17.kt
+    java -cp testout17:kotlin-stdlib.jar Test17Kt mozc/src/data/dictionary_oss/evaluation.tsv
+
+`Test18` menguji mesin pegas (`Motion.kt`): setiap animasi berhenti di tujuannya, pantulan 0 % tidak pernah melewati
+tujuan, kecepatan 200 % kira-kira dua kali lebih cepat, gerak sama di 30 dan 120 fps, dan animasi yang disela tidak melompat:
+
+    kotlinc -no-stdlib -cp out:android.jar:kotlin-stdlib.jar -d testout18 tools/jvm-tests/Test18.kt && java -cp testout18:out:android.jar:kotlin-stdlib.jar Test18Kt
+
+`Test19` menguji layar data belajar (`LearnedDataActivity` + `Predictor`): daftar kata dan pasangan, hapus, blokir,
+buka blokir, tambah kata manual, dan data tetap tersimpan setelah dimuat ulang:
+
+    kotlinc -no-stdlib -cp out:android.jar:kotlin-stdlib.jar -d testout19 tools/jvm-tests/Test19.kt && java -cp testout19:out:android.jar:kotlin-stdlib.jar Test19Kt

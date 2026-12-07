@@ -31,7 +31,7 @@ class ClipPanel(private val ctx: Context, private val host: Host) : LinearLayout
         fun onClosePanel()
     }
 
-    private var theme = THEMES[0]
+    private var theme = PALETTES[0].light
     private var accent = theme.accent
     private var tab = 0
     private val store = ClipStore.get(ctx)

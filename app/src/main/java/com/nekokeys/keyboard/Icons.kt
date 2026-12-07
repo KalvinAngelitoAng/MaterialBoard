@@ -324,4 +324,84 @@ object Icons {
         p.style = Paint.Style.FILL
         c.drawPath(path, p)
     }
+
+    /** A chevron pointing down (or up): opens / closes the Japanese candidate list. */
+    fun chevron(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint, up: Boolean) {
+        stroke(p, s * 0.22f)
+        val d = if (up) -1f else 1f
+        path.reset()
+        path.moveTo(cx - s, cy - s * 0.45f * d)
+        path.lineTo(cx, cy + s * 0.55f * d)
+        path.lineTo(cx + s, cy - s * 0.45f * d)
+        c.drawPath(path, p)
+    }
+
+    private fun fill(p: Paint) { p.style = Paint.Style.FILL }
+
+    fun chevronRight(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.22f)
+        path.reset()
+        path.moveTo(cx - s * 0.3f, cy - s * 0.8f); path.lineTo(cx + s * 0.5f, cy); path.lineTo(cx - s * 0.3f, cy + s * 0.8f)
+        c.drawPath(path, p)
+    }
+
+    fun palette(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        c.drawCircle(cx, cy, s * 1.0f, p)
+        fill(p)
+        c.drawCircle(cx - s * 0.5f, cy - s * 0.15f, s * 0.17f, p)
+        c.drawCircle(cx - s * 0.15f, cy - s * 0.55f, s * 0.17f, p)
+        c.drawCircle(cx + s * 0.35f, cy - s * 0.4f, s * 0.17f, p)
+        c.drawCircle(cx + s * 0.3f, cy + s * 0.42f, s * 0.26f, p)
+    }
+
+    fun keyboard(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.18f)
+        rect.set(cx - s * 1.15f, cy - s * 0.75f, cx + s * 1.15f, cy + s * 0.75f)
+        c.drawRoundRect(rect, s * 0.3f, s * 0.3f, p)
+        c.drawLine(cx - s * 0.5f, cy + s * 0.32f, cx + s * 0.5f, cy + s * 0.32f, p)
+        fill(p)
+        for (i in 0..3) c.drawCircle(cx + (i - 1.5f) * s * 0.42f, cy - s * 0.18f, s * 0.11f, p)
+    }
+
+    fun lock(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        rect.set(cx - s * 0.8f, cy - s * 0.1f, cx + s * 0.8f, cy + s * 1.0f)
+        c.drawRoundRect(rect, s * 0.25f, s * 0.25f, p)
+        rect.set(cx - s * 0.45f, cy - s * 0.95f, cx + s * 0.45f, cy - s * 0.05f)
+        c.drawArc(rect, 180f, 180f, false, p)
+        c.drawLine(cx - s * 0.45f, cy - s * 0.5f, cx - s * 0.45f, cy - s * 0.1f, p)
+        c.drawLine(cx + s * 0.45f, cy - s * 0.5f, cx + s * 0.45f, cy - s * 0.1f, p)
+    }
+
+    /** Motion: a ball with speed lines. */
+    fun motion(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        c.drawCircle(cx + s * 0.4f, cy, s * 0.55f, p)
+        c.drawLine(cx - s * 1.1f, cy - s * 0.4f, cx - s * 0.45f, cy - s * 0.4f, p)
+        c.drawLine(cx - s * 1.2f, cy, cx - s * 0.35f, cy, p)
+        c.drawLine(cx - s * 0.95f, cy + s * 0.4f, cx - s * 0.45f, cy + s * 0.4f, p)
+    }
+
+    fun info(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        c.drawCircle(cx, cy, s, p)
+        c.drawLine(cx, cy - s * 0.05f, cx, cy + s * 0.5f, p)
+        fill(p)
+        c.drawCircle(cx, cy - s * 0.45f, s * 0.13f, p)
+    }
+
+    fun image(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.18f)
+        rect.set(cx - s * 1.05f, cy - s * 0.85f, cx + s * 1.05f, cy + s * 0.85f)
+        c.drawRoundRect(rect, s * 0.3f, s * 0.3f, p)
+        path.reset()
+        path.moveTo(cx - s * 1.0f, cy + s * 0.5f); path.lineTo(cx - s * 0.35f, cy - s * 0.1f); path.lineTo(cx + s * 0.15f, cy + s * 0.38f)
+        path.lineTo(cx + s * 0.45f, cy + s * 0.12f); path.lineTo(cx + s * 1.0f, cy + s * 0.6f)
+        c.drawPath(path, p)
+        fill(p)
+        c.drawCircle(cx + s * 0.45f, cy - s * 0.35f, s * 0.15f, p)
+    }
+
+    fun language(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) = globe(c, cx, cy, s, p)
 }
