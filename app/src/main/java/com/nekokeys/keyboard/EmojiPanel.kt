@@ -155,10 +155,12 @@ class EmojiPanel(private val ctx: Context, private val host: Host) : LinearLayou
         del.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    stopDelete()                       // never two repeats at once
                     host.onPanelDelete()
                     var interval = 90L
                     val r = object : Runnable {
                         override fun run() {
+                            if (delRun !== this || !del.isShown || !del.isAttachedToWindow) return
                             host.onPanelDelete()
                             interval = maxOf(35L, interval - 5)
                             ui.postDelayed(this, interval)
@@ -173,7 +175,7 @@ class EmojiPanel(private val ctx: Context, private val host: Host) : LinearLayou
         }
     }
 
-    private fun stopDelete() { delRun?.let { ui.removeCallbacks(it) }; delRun = null }
+    fun stopDelete() { delRun?.let { ui.removeCallbacks(it) }; delRun = null }
 
     private fun insert(e: String) {
         host.onEmojiText(e)

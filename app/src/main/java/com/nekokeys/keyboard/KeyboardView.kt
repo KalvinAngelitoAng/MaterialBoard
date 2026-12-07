@@ -484,6 +484,8 @@ class KeyboardView(context: Context) : View(context) {
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                // a first finger while pointers are still recorded means an UP never arrived: drop them (and their repeats)
+                if (e.actionMasked == MotionEvent.ACTION_DOWN && ptrs.size() > 0) cancelAll()
                 val i = e.actionIndex
                 down(e.getPointerId(i), e.getX(i), e.getY(i))
             }
@@ -514,6 +516,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun down(id: Int, x: Float, y: Float) {
         val cell = cellAt(x, y) ?: return
+        ptrs.get(id)?.let { cancelCallbacks(it); pressOff(it.cell) }
         val p = Ptr(id, cell, x, y)
         ptrs.put(id, p)
         haptic()
@@ -523,6 +526,8 @@ class KeyboardView(context: Context) : View(context) {
             var interval = 90L
             val r = object : Runnable {
                 override fun run() {
+                    // only while this finger is really still down on a visible keyboard
+                    if (ptrs.get(p.id) !== p || p.rep !== this || !isShown || !isAttachedToWindow) { if (p.rep === this) p.rep = null; return }
                     listener?.onDelete()
                     if (haptics && interval > 50) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     interval = max(35L, interval - 6)
@@ -719,6 +724,14 @@ class KeyboardView(context: Context) : View(context) {
         p.rep?.let { ui.removeCallbacks(it) }
         p.lp = null
         p.rep = null
+    }
+
+    /** Forgets every finger and stops key repeat (keyboard hidden, panel opened, field changed). */
+    fun cancelTouches() = cancelAll()
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility != VISIBLE) cancelAll()
     }
 
     private fun cancelAll() {

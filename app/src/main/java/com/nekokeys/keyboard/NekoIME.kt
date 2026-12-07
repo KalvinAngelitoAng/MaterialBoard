@@ -1056,7 +1056,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         jaGrid.layoutParams.height = kb.desiredHeight()
         jaGrid.setItems(jaCands.map { it.text }, jaSel)
         jaGrid.visibility = View.VISIBLE
-        kb.visibility = View.GONE
+        kb.cancelTouches(); kb.visibility = View.GONE
         jaMore.kind = IconView.CHEV_UP
         column.requestLayout()
     }
@@ -1102,7 +1102,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         jaClosePanel()
         p.layoutParams.height = dp(BAR_DP) + kb.desiredHeight()
         bar.visibility = View.GONE
-        kb.visibility = View.GONE
+        kb.cancelTouches(); kb.visibility = View.GONE
         clipPanel.visibility = View.GONE
         emojiPanel.visibility = View.GONE
         p.visibility = View.VISIBLE
@@ -1112,6 +1112,8 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     private fun closePanels() {
         if (!::clipPanel.isInitialized) return
+        kb.cancelTouches()                // a held backspace must stop repeating when the keyboard goes away
+        emojiPanel.stopDelete()
         jaClosePanel()
         if (searching) { searching = false; kb.page = searchPrevPage }
         clipPanel.visibility = View.GONE
@@ -1152,7 +1154,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         } else {
             kb.page = searchPrevPage
             emojiPanel.layoutParams.height = dp(BAR_DP) + kb.desiredHeight()
-            kb.visibility = View.GONE
+            kb.cancelTouches(); kb.visibility = View.GONE
         }
         column.requestLayout()
     }
