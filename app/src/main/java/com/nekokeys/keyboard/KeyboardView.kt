@@ -621,7 +621,8 @@ class KeyboardView(context: Context) : View(context) {
         // what it was: the first tap ends where it was and a new tap starts at the new place.
         val jx = x - p.lx
         val jy = y - p.ly
-        if (jx * jx + jy * jy > dp(64f) * dp(64f)) {
+        val jump = if (p.cell.key.kind == Kind.DELETE) dp(36f) else dp(64f)   // backspace: even a jump to the next key
+        if (jx * jx + jy * jy > jump * jump) {
             if (p.swiping) { p.words = 0; listener?.onDeleteSwipe(0) }   // never delete words because of a jump
             up(id, p.lx, p.ly)
             down(id, x, y)
