@@ -144,9 +144,10 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun dp(v: Float) = v * dens
     private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
-    private val padX get() = dp(4f)
-    private val padTop get() = dp(4f)
-    private val padBottom get() = dp(8f)
+    // same geometry as NekoKeys: keys reach the sides (2.5 dp inset), 6 dp above and below the rows
+    private val padX get() = 0f
+    private val padTop get() = dp(6f)
+    private val padBottom get() = dp(6f)
 
     fun apply(p: Prefs) {
         Motion.load(p)
