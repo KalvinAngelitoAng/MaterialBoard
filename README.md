@@ -1,212 +1,128 @@
-# materialBoard - Custom Android Input Method Editor
+# materialBoard
 
-*(formerly NekoKeys; the package id `com.nekokeys.keyboard` is kept so existing learning data and clipboard history survive the update)*
+A Material 3 Expressive keyboard for Android, written in pure Kotlin with no external libraries and no network permission.
 
-A lightweight, privacy-focused keyboard application for Android built entirely in Kotlin without external dependencies or network permissions.
+*(Formerly NekoKeys. The package id `com.nekokeys.keyboard` is unchanged, so installing materialBoard over NekoKeys
+updates it in place and keeps your learning data, clipboard history and settings.)*
 
-## Overview
-
-materialBoard is a high-performance custom Input Method Editor (IME) designed as a complete replacement for stock keyboard solutions. The application prioritizes user privacy, memory efficiency, and advanced text input capabilities while maintaining a zero-dependency architecture.
-
-**Key Specifications:**
-- **Language:** Pure Kotlin
-- **Dependencies:** None (Android Framework only)
-- **Network Permissions:** None
-- **Minimum API Level:** 29 (Android 10)
-- **Target API Level:** 34+ (Android 14+)
+| | |
+|---|---|
+| Language | Kotlin only |
+| Dependencies | None (Android framework only) |
+| Network permission | None |
+| Min / target SDK | 29 (Android 10) / 34 (Android 14) |
+| Languages | English, Indonesian, English • Indonesian, 日本語 (romaji → kana–kanji) |
 
 ---
 
 ## Features
 
-### Core Input Methods
-- **Multi-layout Support:** QWERTY layout with dual-mode symbol pages, dedicated numpad, and pill-shaped keys matching modern IME standards
-- **Gesture Input:** Full glide typing support with position-aware autocorrection
-- **Predictive Text:** Context-aware word prediction for English and Indonesian
-- **Language Modes:** 
-  - English (single)
-  - Indonesian (single)
-  - English • Indonesian (hybrid mode with automatic language detection)
-  - **日本語 (Japanese)** — Gboard-style QWERTY romaji input with kana–kanji conversion (see below)
+### Typing
+- **Layouts:** QWERTY with an optional number row, two symbol pages, numpad, emoji panel, one-handed mode
+- **Glide typing** with position-aware correction
+- **Autocorrect and suggestions** for English and Indonesian, plus a hybrid English • Indonesian mode that detects the language as you type
+- **Smart prediction:** a small on-device language model (one GRU layer, int8, ~2.6 MB) re-ranks suggestions and corrections
+  using the words before the cursor. Can be switched off (*Prediksi pintar*); without it the keyboard works as before
+- **Cursor and delete gestures:** swipe on space to move the cursor, swipe from delete to remove several words
+- **Clipboard:** multi-item history with pinning and automatic cleanup, optional latest screenshot, and a clipboard pill
+  in the suggestion bar for what you just copied (tap to paste, ✕ to dismiss; hidden after 2 minutes, when you start typing,
+  and in password fields)
 
-### Japanese Input (日本語 QWERTY)
+### Japanese (日本語 QWERTY)
 - **Romaji → kana as you type:** `nihongo` → にほんご, `kyou` → きょう, `kitte` → きって, `konnichiha` → こんにちは
   (`nn`, `n'`, `xn` = ん; `x`/`l` + vowel = small kana; `-` → ー; `z/` `z.` `zh`… → ・ … ←)
-- **Automatic conversion to kanji, hiragana or katakana:** a horizontal candidate bar updates on every key
-  (whole-sentence conversion, completions such as ありが → ありがとう, first phrase only, single words,
-  ひらがな / カタカナ / ﾊﾝｶｸ, the letters as typed, number forms like 2025 → 二千二十五, single kanji, symbols like まる → ○)
-- **変換 / 確定:** space converts and steps through candidates with the choice highlighted in the text; enter commits;
-  backspace returns from the conversion to the kana; picking a first-phrase candidate commits that part and keeps converting the rest
-- **Expanded candidate list:** the arrow at the right of the bar opens every candidate in a grid over the keys
+- **Automatic conversion** to kanji, hiragana or katakana in a candidate bar that updates on every key: whole-sentence
+  conversion, completions (ありが → ありがとう), first phrase only, single words, ひらがな / カタカナ / ﾊﾝｶｸ, the letters as typed,
+  number forms (2025 → 二千二十五), single kanji and symbols (まる → ○)
+- **変換 / 確定:** space converts and steps through candidates with the current one highlighted in the text; enter commits;
+  backspace goes back to the kana; picking a first-phrase candidate commits that part and keeps converting the rest
+- **Expanded candidate list:** the arrow at the right of the bar opens all candidates in a scrollable grid with fling and overscroll
 - **Layout:** `ー` at the end of the middle row, `、` / `。` in the bottom row (long-press: ？！…「」〜), あいう on the symbol pages,
   full-width symbol variants (「」『』【】※・￥)
 - **Learning:** picked conversions come first next time and win in sentence conversion (e.g. 雨が降る after 降る was picked once);
-  words typed after each other become next-word suggestions. Bounded (4,000 + 3,000 entries), local only, off in incognito / password fields
-- **Engine:** 1.07 M-entry Mozc dictionary (659 K readings) + the full 2,672 × 2,672 Mozc POS connection matrix, Viterbi forward/backward
-  lattice search; memory-mapped from app storage (≈ 0 MB Java heap), 1–10 ms per keystroke on a PC
-- **Quality (tools/jvm-tests/Test17.kt):** Mozc's own regression set 36/40 top-1 (40/40 in the top 10); 56 everyday sentences 45/56 top-1, 52/56 in the top 5
+  words typed one after another become next-word suggestions. Bounded (4,000 + 3,000 entries), local only, off in incognito and password fields
+- **Settings:** include 日本語 in the language switch, prediction while typing, full-width space
+- **Engine:** Mozc dictionary with 1.07 M entries (659 K readings) and the full 2,672 × 2,672 POS connection matrix,
+  Viterbi forward/backward lattice search. Memory-mapped from app storage (≈ 0 MB Java heap), 1–10 ms per keystroke on a PC
+- **Quality (`tools/jvm-tests/Test17.kt`):** Mozc's own regression set 36/40 top-1 (40/40 in the top 10);
+  56 everyday sentences 45/56 top-1, 52/56 in the top 5
 
-### Dictionary & Correction Engine
-- **English Dictionary:** 60,000 entries (frequency-sorted from subtitle corpus)
-- **Indonesian Dictionary:** 50,000 entries (including colloquial variants: gue, nggak, banget, yg, dgn, etc.)
-- **Autocorrect Performance:**
-  - English: 90% typo correction rate (mixed typos)
-  - Indonesian: 93% typo correction rate
-  - Zero false positives on 1,600 valid word corpus
-- **Glide Typing Accuracy:**
-  - English: 82% top-1, 93% top-3 accuracy
-  - Indonesian: 86% top-1, 96% top-3 accuracy
+### Emoji and symbols
+- 1,914 emojis (Emoji 17.0) in one scrolling list with category jump icons and section titles (English or Indonesian, following the phone language)
+- Offline emoji search by name or keyword in English and Indonesian; the keyboard stays on screen while you type the search
+- Skin tones, recently used emojis, kaomoji, custom GIF/sticker collections
 
-### Personalization Engine
-- **Adaptive Learning:** Long-term learning from user input with hard memory limits:
-  - Maximum 5,000 custom words
-  - Maximum 40,000 word pairs
-  - Maximum 30 follower words per term
-  - Automatic fade-out mechanism every ~200K keystrokes (2-4 months)
-- **Material 3 Expressive look (keyboard and app):**
-  - Palettes: Wallpaper colors (Android 12+), Biru tinta, Ungu Keqing, Teal, Zaitun, Bata, Grafit, and Kustom (a full scheme generated from one color)
-  - Light / dark / follow the phone, plus pure-black AMOLED mode
-  - Key shapes: Bulat, Kotak, Polos; key height; number row; key preview; haptics; photo background with dimming
-  - Font: Google Sans Flex (OFL, subset to Latin, weight + roundness axes); kana/kanji use the phone's fonts
-- **Motion (springs everywhere):** keys squash and morph toward a pill, one preview bubble glides between keys,
-  the suggestion pill slides and stretches, Japanese candidates slide in one after another, the space label rolls,
-  shift pops, palette changes spread in a circle. Global level (Penuh / Halus / Mati) plus **speed and bounce per
-  animation** in Settings › Gerak, with a live preview
-  - Color wheel interface with hex code input
-- **Wallpaper Support:** Custom image backgrounds from device storage
+### Look (Material 3 Expressive)
+- **Palettes:** Wallpaper colors (Android 12+), Biru tinta, Ungu Keqing, Teal, Zaitun, Bata, Grafit, and Kustom
+  (a full color scheme generated from one color picked on a color wheel or typed as hex). Every palette keeps text contrast at 6.4:1 or more
+- **Light / dark / follow the phone**, plus a pure-black AMOLED mode
+- **Key shapes:** Bulat, Kotak, Polos; adjustable key height (default 54 dp, same geometry as NekoKeys)
+- **Photo background** with dimming, key preview bubble, haptics
+- **Font:** Google Sans Flex (OFL, Latin subset, weight + roundness axes); kana and kanji use the phone's fonts
+- **Settings app** in the same style: home tiles, connected button groups, expressive switches and sliders, palette swatches,
+  and a live keyboard preview on the Tampilan and Gerak pages. Pages open instantly; only taps animate
 
-### Emoji & Symbol Panel
-- **Complete Emoji Support:** 1,914 emojis (Emoji 17.0 compatible)
-- **Single Scroll View:** All emojis in optimized scrollable layout
-- **Category Navigation:** Icon-based quick-jump to emoji categories
-- **Section Titles:** Every category has its own title ("Recent emoji", "Smileys and emotions", ...), in English or Indonesian following the phone language
-- **Emoji Search:** Search by name or keyword in English and Indonesian (offline, 212 KB of data bundled in the APK); the keyboard stays on screen while you type
-- **Advanced Features:**
-  - Skin tone modifiers
-  - Recency tracking for frequently-used emojis
-  - Kaomoji support
-  - Custom GIF/sticker collections
+### Motion
+Springs everywhere on the keyboard: keys squash and morph toward a pill, one preview bubble glides between keys,
+the suggestion pill slides and stretches, Japanese candidates slide in one after another, the space label rolls and shift pops.
+Global level **Penuh / Halus / Mati** plus **speed and bounce for each animation** in Settings › Gerak, with a live preview and reset.
 
-### Additional Input Methods
-- **Clipboard Manager:** Multi-item clipboard with:
-  - Pin/unpin functionality
-  - Automatic cleanup
-  - Optional latest screenshot access
-  - **Clipboard pill:** text, image or screenshot you just copied appears in the suggestion bar (like Gboard); tap to paste, ✕ to dismiss. It disappears after 2 minutes or when you start typing, and never appears in password fields
-- **One-Handed Mode:** Optimized layout for single-hand operation
-- **Cursor Navigation:** Spacebar swiping for cursor movement
-- **Batch Delete:** Multi-word deletion via delete key swipe
+### Learning and privacy
+- **Adaptive learning:** your own words and word pairs, with hard limits: 5,000 words, 40,000 pairs, 30 followers per word,
+  and a gradual fade-out about every 200K keystrokes (2–4 months)
+- **Settings › Privasi › Lihat & kelola data belajar:** see the words and word pairs the keyboard learned, select and delete them (optionally blocking a word from being learned again),
+  add words by hand, and unblock words
+- **Incognito** (and every password field): nothing is learned
 
 ---
 
-## Memory & Battery Profile
+## Install and build
 
-**Memory Footprint:**
-- Full dictionary (both languages): ~7 MB
-- Adaptive learning data (10-year simulation): 0.1–0.7 MB
-- Runtime heap: ~3 MB
-
-**Performance Metrics:**
-- Word learning time: ~1.5 microseconds per entry
-- Predictable scaling for 10-year data projection
-- No network overhead (zero network permissions)
-
-**Battery Impact:**
-Measure on your device:
-```bash
-adb shell dumpsys batterystats --reset
-# Use materialBoard for one full day cycle
-adb shell dumpsys batterystats com.nekokeys.keyboard
-```
-
-Memory snapshot:
-```bash
-adb shell dumpsys meminfo com.nekokeys.keyboard
-```
-
----
-
-## Installation & Setup
-
-### Prerequisites
-- Android Studio (Flamingo or newer recommended)
+### Requirements
+- Android Studio (Flamingo or newer)
 - Android SDK API 29+
 - Kotlin 1.9+
 
-### Build Instructions
-
-1. **Clone & Open Project**
+### Steps
+1. **Clone and open**
    ```bash
-   git clone https://github.com/KalvinAngelitoAng/NekoKeys.git
-   cd NekoKeys
+   git clone https://github.com/KalvinAngelitoAng/MaterialBoard.git
    ```
+   In Android Studio: File › Open › the `MaterialBoard` folder, then wait for the Gradle sync.
+2. **Enable USB debugging on the phone:** Settings › About phone › Software information › tap *Build number* 7 times,
+   then Developer options › USB debugging. Connect the phone and allow the computer.
+3. **Build and run:** Build Variants › `release` (optimized, debug-signed), then Run › Run 'app' (Shift+F10).
+   Updating an existing NekoKeys install works as long as it was signed with the same key. If Android Studio offers to
+   uninstall the old app first, cancel: uninstalling deletes your learning data.
+4. **Turn the keyboard on:** open materialBoard, tap *Buka* on the *Belum aktif* card and enable materialBoard, then *Pilih*
+   (or Settings › System › Languages & input › Default keyboard › materialBoard).
 
-2. **Sync Gradle**
-   - Open in Android Studio
-   - File > Open > select NekoKeys folder
-   - Wait for Gradle sync to complete
-
-3. **Enable Developer Mode (Device)**
-   - Settings > About phone > Software information
-   - Tap "Build number" 7 times
-   - Navigate to Settings > Developer options > enable USB debugging
-   - Connect device via USB and authorize connection
-
-4. **Build & Deploy**
-   - Android Studio: Build Variants > select `release` (optimized + debug-signed)
-   - Run > Run 'app' (or press Shift+F10)
-
-5. **Activate Keyboard**
-   - Open materialBoard on the device
-   - Tap "Buka" in the "Belum aktif" card (enable materialBoard), then "Pilih"
-   - Go to Settings > System > Languages & input > Default keyboard
-   - Select materialBoard
-
-### Supported Devices
-- **Tested:** Samsung Galaxy S24 Ultra (Android 14+)
-- **Minimum:** Android 10 (API 29)
-- **Recommended:** Android 12+ (API 31+)
+### Tested on
+- Samsung Galaxy S24 Ultra (Android 14+)
+- Pixel 8 emulator (API 35)
 
 ---
 
-## Dictionary Management
+## Data files and tools
 
-### Custom Dictionary Building
+### English and Indonesian dictionaries
+`assets/words_en.txt` (60,000 words) and `assets/words_id.txt` (50,000 words, including colloquial forms such as gue, nggak, banget, yg, dgn).
+To rebuild or resize them:
 
-Rebuild or resize dictionaries using the provided utility:
-
-```bash
-python3 tools/build_dictionaries.py \
-  --src <path/to/source/folder> \
-  --en 80000 \
-  --id 60000
-```
-
-**Requirements:**
 ```bash
 pip install spylls
+python3 tools/build_dictionaries.py --src <path/to/source/folder> --en 80000 --id 60000
 ```
 
-**Source Format:**
-- Plain text file, one word per line
-- Ordered by frequency (most common first)
-- Example:
-  ```
-  the
-  and
-  to
-  of
-  a
-  ```
+The source is plain text, one word per line, most common first. 80K+ words: better coverage, about 9–10 MB in memory;
+the default 60K + 50K: about 7 MB; 40K + 30K: about 4 MB, but rarer words may be missed.
 
-**Dictionary Size Tuning:**
-- Larger dictionaries (80K+ words): better coverage, higher memory cost (~9-10 MB)
-- Default dictionaries (60K+50K): balanced coverage and memory (~7 MB)
-- Smaller dictionaries (40K+30K): lower memory (~4 MB), potential misses on less common words
+### Language model
+`assets/nekolm.bin` is trained and exported with the scripts in `tools/lm/` (Google Colab notebook included).
+Step-by-step guide in Indonesian: `tools/lm/PANDUAN.md`; technical details: `tools/lm/README.md`.
 
-### Japanese Dictionary
-
-`app/src/main/assets/ja_dict.bin` and `ja_conn.bin` are generated from the open-source Mozc data:
+### Japanese dictionary
+`assets/ja_dict.bin` and `assets/ja_conn.bin` are generated from the open-source Mozc data:
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse https://github.com/google/mozc
@@ -214,176 +130,136 @@ git clone --depth 1 --filter=blob:none --sparse https://github.com/google/mozc
 python3 tools/build_japanese.py mozc
 ```
 
-The two files are about 22 MB uncompressed (about 10 MB inside the APK). They are copied once to private app
-storage the first time Japanese is used and memory-mapped from there; nothing is downloaded at runtime.
+The two files are about 22 MB uncompressed (about 10 MB inside the APK). They are copied once to private app storage the first time
+Japanese is used and memory-mapped from there; nothing is downloaded.
 
-### App Icon (from your own photo)
+### Font and emoji data
+`tools/build_font.py` makes `assets/fonts/mb_sans.ttf` from Google Sans Flex. `tools/build_emoji*.py` make the emoji list, names and search words.
 
-The repo ships a placeholder adaptive icon (`res/drawable/ic_launcher_*`). To use a photo:
+### App icon from your own photo
+The repo has a placeholder adaptive icon (`res/drawable/ic_launcher_*`). To use a photo:
 
-1. Prepare a square photo, at least 512×512 px, subject in the middle.
+1. Prepare a square photo, at least 512×512 px, with the subject in the middle.
 2. Android Studio › right-click `app` › **New › Image Asset** › Icon type **Launcher Icons (Adaptive and Legacy)**.
-3. **Foreground Layer**: Asset type *Image*, choose the photo, adjust **Resize** until the important part sits inside
+3. **Foreground Layer:** Asset type *Image*, choose the photo, and adjust **Resize** until the important part sits inside
    the safe circle (66 of 108 dp; anything outside may be cut off by the launcher's mask).
-4. **Background Layer**: a color (for example `#D5E3FF`).
-5. **Options**: keep the name `ic_launcher`; Studio overwrites the placeholder and generates every size.
-6. Themed icons (Android 13+) are single-color silhouettes, so a photo cannot be one: keep
+4. **Background Layer:** a color (for example `#D5E3FF`).
+5. **Options:** keep the name `ic_launcher`; Studio replaces the placeholder and generates every size.
+6. Themed icons (Android 13+) are single-color silhouettes, so a photo can't be one: keep
    `drawable/ic_launcher_monochrome.xml` as the `<monochrome>` layer in `mipmap-anydpi-v26/ic_launcher.xml`
    (Image Asset may remove that line; add it back).
 
-### Source Attribution
-See `NOTICE.md` for dictionary sources and licensing information.
-
 ---
 
-## Privacy & Data Policy
+## Accuracy, memory and battery
 
-### What materialBoard Does NOT Do
-- No network connections
-- No telemetry
-- No crash reporting
-- No analytics
-- No cloud synchronization
-- No dictionary updates from remote sources
-- No ad SDKs or tracking
+| | English | Indonesian |
+|---|---|---|
+| Typo correction (mixed typos) | 90% | 93% |
+| Glide typing top-1 / top-3 | 82% / 93% | 86% / 96% |
 
-### Data Retention
-- **Built-in Dictionaries:** Read-only from APK (English 60K, Indonesian 50K)
-- **Adaptive Learning:** Stored locally only, bounded by strict limits
-- **Backup Behavior:** Intentionally disabled—learning data will not sync to new devices or persist after uninstall
+No false corrections on a 1,600-word corpus of valid words.
 
-### Data Storage
-- Adaptive learning stored via atomic writes (temp file + fsync + rename)
-- Single-writer pattern ensures crash safety
-- Data structure survives OS shutdown without corruption
+- English + Indonesian dictionaries: about 7 MB; runtime heap about 3 MB; Japanese data is memory-mapped (≈ 0 MB heap)
+- Learning data after a simulated 10 years: 0.1–0.7 MB; learning one entry takes about 1.5 µs
+- Expected peak heap with both dictionaries and one month of learning: 10–15 MB
 
-**View current data size:** Settings > Privacy (in-app)
-
----
-
-## Development & Testing
-
-### Build Variants
-- **Debug:** Full logging, unoptimized, debug-signed
-- **Release:** Optimized, debug-signed (suitable for beta testing)
-
-### Custom Testing
-
-#### Memory Usage
+Measure on your phone:
 ```bash
 adb shell dumpsys meminfo com.nekokeys.keyboard
-```
 
-Expected output for full dictionary + 1 month learning data: 10-15 MB peak heap
-
-#### Battery Impact
-```bash
-# Reset stats
 adb shell dumpsys batterystats --reset
-
-# Use keyboard for target duration
-# Then dump report
+# use materialBoard for a day
 adb shell dumpsys batterystats com.nekokeys.keyboard
 ```
 
-#### Logcat Monitoring
-```bash
-adb logcat | grep "NekoKeys\|NekoIME"
-```
+---
 
-#### Performance Profiling
-- Android Studio: Profiler > CPU, Memory, Energy tabs
-- Typical idle drain: <1% per hour
-- Active typing drain: varies by device (test with provided battery script)
+## Privacy
+
+materialBoard has no network permission, so it cannot connect anywhere: no telemetry, crash reporting, analytics,
+cloud sync, remote dictionary updates, ads or tracking.
+
+- Built-in dictionaries and the language model are read-only files inside the APK
+- Learning data stays in private app storage, within the limits above, and can be viewed and deleted in Settings › Privasi
+- Backup is turned off on purpose: learning data does not move to a new phone and is removed on uninstall
+- Learning data is written atomically (temp file + fsync + rename), so a crash or power loss never leaves a half-written file
 
 ---
 
-## Architecture Overview
+## Development
 
-### Core Components
-- **NekoIME.kt:** Main IME service and input handling
-- **KeyboardView.kt:** Keyboard layout rendering and touch event processing
-- **EmojiPanel.kt / EmojiGridView.kt:** Emoji selection and display
-- **Predictor.kt:** Autocorrect and word prediction engine
-- **Themes.kt:** Theme management and color customization
-- **Prefs.kt:** User preference persistence
-- **ClipStore.kt / ClipPanel.kt:** Clipboard management
-- **WallpaperStore.kt:** Wallpaper storage and rendering
-- **Layouts.kt:** Keyboard layout definitions (incl. Japanese QWERTY)
-- **Themes.kt:** Material 3 color schemes (palettes, wallpaper colors, generated custom schemes)
-- **Motion.kt:** Spring engine and the user-tunable motion settings
-- **MbUi.kt / SettingsActivity.kt:** Expressive widgets (switch, connected button group, slider, swatches, shapes) and the settings app
-- **SuggStrip.kt:** Animated suggestion bar
-- **MbFont.kt:** Bundled Google Sans Flex
-- **JaRomaji.kt:** Romaji → kana rules and the composing buffer
-- **JaDict.kt:** Memory-mapped Japanese dictionary + POS connection matrix reader
-- **JaConverter.kt:** Kana → kanji lattice / Viterbi conversion, candidate list, learning history
-- **JaEngine.kt:** One-time asset install and background loading
-- **JaCandView.kt:** Scrollable candidate bar and expanded candidate grid
-- **Icons.kt / IconView.kt:** Icon rendering
+### Tests
+The engine code (dictionaries, autocorrect, glide, language model, Japanese conversion, springs, learned-data management)
+is tested on a normal JVM with `kotlinc` and `android.jar`, without a phone. See `tools/jvm-tests/README.md`.
 
-### Data Structures
-- Dictionary: Memory-mapped binary format for fast lookup
-- Adaptive Learning: SQLite-backed key-value store with bounded size
-- Theme Cache: JSON serialization for quick restoration
+### Source files (`app/src/main/java/com/nekokeys/keyboard/`)
+| File | Role |
+|---|---|
+| `NekoIME.kt` | The input method service: input handling, suggestion bar, toolbar, Japanese composing |
+| `KeyboardView.kt` | Draws the keys and handles touch, glide and the spring animations |
+| `Layouts.kt` | Keyboard layouts, including Japanese QWERTY |
+| `Predictor.kt` | Autocorrect, suggestions and the learning data |
+| `NekoLM.kt`, `WordContext.kt` | On-device language model and the words it sees |
+| `JaRomaji.kt` | Romaji → kana rules and the composing buffer |
+| `JaDict.kt` | Memory-mapped Japanese dictionary and POS connection matrix |
+| `JaConverter.kt` | Kana → kanji lattice / Viterbi conversion, candidates, learning |
+| `JaEngine.kt` | One-time install and background loading of the Japanese data |
+| `JaCandView.kt` | Japanese candidate bar and expanded grid |
+| `SuggStrip.kt` | Animated suggestion bar |
+| `Themes.kt` | Material 3 color schemes: palettes, wallpaper colors, schemes generated from one color |
+| `Motion.kt` | Spring engine and the user-tunable motion settings |
+| `MbUi.kt` | Expressive widgets: switch, connected button group, slider, swatches, shapes |
+| `MbFont.kt` | Bundled Google Sans Flex |
+| `SettingsActivity.kt` | The settings app |
+| `LearnedDataActivity.kt` | View and manage learned words |
+| `ColorWheelView.kt` | Color picker for the Kustom palette |
+| `EmojiPanel.kt`, `EmojiGridView.kt`, `EmojiData.kt` | Emoji panel, grid and search |
+| `ClipStore.kt`, `ClipPanel.kt`, `ClipProvider.kt` | Clipboard history and panel |
+| `WallpaperStore.kt` | Photo background |
+| `PickerActivity.kt` | Adds images to the GIF/sticker collection |
+| `Prefs.kt` | Settings storage (SharedPreferences) |
+| `Icons.kt`, `IconView.kt` | Icons drawn in code |
 
 ---
 
-## Known Limitations & Future Work
+## Known limitations and plans
 
-### Current Limitations
-- No gesture customization (hardcoded swipe actions)
-- No plugin system for additional dictionaries
-- No multi-user profile support
-- Learning data does not sync across devices
+**Limitations**
+- Swipe gestures are fixed (not customizable)
+- No add-on dictionaries or multi-user profiles
+- Learning data does not sync between devices (by design)
 
-### Planned Improvements
-- [ ] Customizable gesture mappings
-- [ ] Dictionary selection UI
-- [ ] Extended language support (Japanese, Korean, etc.)
-- [ ] Optional cloud backup (opt-in, end-to-end encrypted)
+**Plans**
+- [ ] Customizable gestures
+- [ ] Dictionary selection
+- [ ] More languages (Korean, …)
+- [ ] Optional end-to-end encrypted backup
 - [ ] Sticker pack manager
 
 ---
 
-## Contributing
+## Contributing and contact
 
-This is a personal project, but feedback and bug reports are welcome. Please open an issue with:
-- Device model and Android version
-- Reproduction steps
-- Screenshots/logs if applicable
+This is a personal project, but bug reports are welcome. Please open an issue with your phone model and Android version,
+the steps to reproduce, and screenshots if possible.
 
----
+- Issues: https://github.com/KalvinAngelitoAng/MaterialBoard/issues
+- Contact: kalvinangelitoang88@gmail.com
 
-## License
-
-See `LICENSE` and `NOTICE.md` for licensing details.
-
----
-
-## Support & Feedback
-
-- **Issues:** https://github.com/KalvinAngelitoAng/NekoKeys/issues
-- **Contact:** kalvinangelitoang88@gmail.com
+Licenses of the dictionaries, the Mozc data and the font: `NOTICE.md`.
 
 ---
 
 ## Changelog
 
-### v1.0-beta (Current)
-- Initial beta release
-- Full dictionary support (EN 60K, ID 50K)
-- 7 themes + custom color engine
-- Renamed to materialBoard; Material 3 Expressive redesign of keyboard and app; tunable spring motion
-- Emoji 17.0 support (1,914 emojis)
-- Adaptive learning with bounded memory
-- Glide typing with position-aware autocorrection
-- Hybrid EN•ID language mode
+### v0.1.0 beta (current)
+- Renamed to materialBoard; Material 3 Expressive redesign of the keyboard and the settings app
+- Palettes including Ungu Keqing and wallpaper colors, dark/AMOLED modes, key shapes, Google Sans Flex
+- Spring motion with speed and bounce per animation
 - Japanese QWERTY input with kana–kanji conversion (Mozc dictionary), learning and next-word suggestions
+- On-device language model for smarter suggestions
+- Viewer for learned data (view, delete, block words)
+- English 60K and Indonesian 50K dictionaries, hybrid EN • ID mode, glide typing, Emoji 17.0, clipboard pill
 
----
-
-**Status:** 🔄 Beta Testing  
-**Last Updated:** October 2026
-
-Built with ❤️ in pure Kotlin
+**Status:** beta · **Last updated:** December 2026
