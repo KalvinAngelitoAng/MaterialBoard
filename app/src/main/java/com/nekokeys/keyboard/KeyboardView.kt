@@ -268,7 +268,9 @@ class KeyboardView(context: Context) : View(context) {
 
     override fun onDraw(c: Canvas) {
         val moving = stepAll(clock.tick())
-        if (!transparentBg) c.drawColor(theme.surfaceContainer)
+        // drawRect, not drawColor: the parents do not clip (so the key bubble can rise over the suggestion bar),
+        // and drawColor would paint the whole unclipped area, covering the bar
+        if (!transparentBg) { paint.color = theme.surfaceContainer; c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint) }
         val t = theme
         for (cell in cells) {
             val k = cell.key
@@ -355,7 +357,13 @@ class KeyboardView(context: Context) : View(context) {
         else drawBubble(c)
         drawTrail(c)
         if (moving) postInvalidateOnAnimation() else clock.reset()
+        // the bubble / long-press popup can be drawn above this view: let the parent repaint that area too
+        val outside = bubA.value > 0.01f || altA.value > 0.01f || popupItems != null
+        if (outside || drewOutside) (parent as? View)?.invalidate()
+        drewOutside = outside
     }
+
+    private var drewOutside = false
 
     /** The language name on the space bar; when it changes the old name rolls up and the new one rolls in. */
     private fun drawSpaceLabel(c: Canvas, cell: Cell, fg: Int) {
