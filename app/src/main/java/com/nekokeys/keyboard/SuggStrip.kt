@@ -87,6 +87,7 @@ class SuggStrip(context: Context) : View(context) {
 
     override fun onDraw(c: Canvas) {
         val dt = clock.tick()
+        c.clipRect(0, 0, width, height)
         var moving = pillX.step(dt, dp(1f)) or pillW.step(dt, dp(1f))
         for (s in tapScale) if (s.step(dt)) moving = true
         val h = height.toFloat()

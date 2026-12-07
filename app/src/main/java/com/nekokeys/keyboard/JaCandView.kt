@@ -26,6 +26,7 @@ class JaCandView(context: Context, private val grid: Boolean) : View(context) {
     var onPick: ((Int) -> Unit)? = null
 
     private var items: List<String> = emptyList()
+    private var labels: List<String> = emptyList()      // items as drawn (made once, not every frame)
     var selected = -1
         set(v) { field = v; if (v >= 0) ensureVisible(v); retargetPill(); invalidate() }
 
@@ -65,6 +66,7 @@ class JaCandView(context: Context, private val grid: Boolean) : View(context) {
     fun setItems(list: List<String>, sel: Int = -1) {
         val same = list == items
         items = list
+        if (!same) labels = list.map { clean(it) }
         if (!same) {
             scroll.snap(0f)
             scroller.forceFinished(true)
@@ -89,7 +91,7 @@ class JaCandView(context: Context, private val grid: Boolean) : View(context) {
             var x = 0f
             val minW = dp(48f)
             for (i in 0 until n) {
-                val tw = tp.measureText(clean(items[i])) + pad * 2
+                val tw = tp.measureText(labels[i]) + pad * 2
                 cellL[i] = x; cellT[i] = 0f; cellW[i] = max(minW, tw)
                 x += cellW[i] + dp(2f)
             }
@@ -107,7 +109,7 @@ class JaCandView(context: Context, private val grid: Boolean) : View(context) {
                 for (k in rowStart until end) { cellW[k] += extra; cellL[k] = xx; xx += cellW[k] + gap }
             }
             for (i in 0 until n) {
-                val tw = tp.measureText(clean(items[i])) + pad * 2
+                val tw = tp.measureText(labels[i]) + pad * 2
                 val span = Math.ceil(((tw + gap) / (unit + gap)).toDouble()).toInt().coerceIn(1, 4)
                 val cw = span * unit + (span - 1) * gap
                 if (x + cw > w + 0.5f && i > rowStart) { finishRow(i); rowStart = i; x = 0f; y += rowH + gap }
@@ -149,8 +151,10 @@ class JaCandView(context: Context, private val grid: Boolean) : View(context) {
     override fun onDraw(c: Canvas) {
         if (cellL.size != items.size) relayout()
         val dt = clock.tick()
-        var moving = scroll.step(dt, dp(1f)) or pillX.step(dt, dp(1f)) or pillW.step(dt, dp(1f))
-        if (scroller.computeScrollOffset()) { scroll.snap((if (grid) scroller.currY else scroller.currX).toFloat().coerceIn(0f, maxScroll())); moving = true }
+        c.clipRect(0, 0, width, height)      // parents do not clip: keep scrolled candidates inside this box
+        var moving = pillX.step(dt, dp(1f)) or pillW.step(dt, dp(1f))
+        if (scroller.computeScrollOffset()) { scroll.snap((if (grid) scroller.currY else scroller.currX).toFloat()); moving = true }
+        else if (scroll.step(dt, dp(1f))) moving = true
         tp.getFontMetrics(fm)
         val off = scroll.value
         val vis = if (grid) height.toFloat() else width.toFloat()
@@ -197,7 +201,7 @@ class JaCandView(context: Context, private val grid: Boolean) : View(context) {
             }
             tp.alpha = (255 * a).toInt()
             tp.isFakeBoldText = onPill && !grid
-            c.drawText(clean(items[i]), l + w / 2f, top + h / 2f - (fm.ascent + fm.descent) / 2f, tp)
+            c.drawText(labels[i], l + w / 2f, top + h / 2f - (fm.ascent + fm.descent) / 2f, tp)
         }
         tp.isFakeBoldText = false
         if (moving) postInvalidateOnAnimation() else clock.reset()
@@ -227,19 +231,29 @@ class JaCandView(context: Context, private val grid: Boolean) : View(context) {
             }
             MotionEvent.ACTION_MOVE -> {
                 val moved = if (grid) abs(e.y - downY) else abs(e.x - downX)
-                if (!dragging && moved > slop) { dragging = true; pressed = -1; parent?.requestDisallowInterceptTouchEvent(true) }
+                if (!dragging && moved > slop) {
+                    dragging = true; pressed = -1; lastPos = pos          // start from here: no jump by the slop distance
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
                 if (dragging) {
-                    scroll.snap((scroll.value - (pos - lastPos)).coerceIn(0f, maxScroll()))
+                    var delta = pos - lastPos
+                    val next = scroll.value - delta
+                    if (next < 0f || next > maxScroll()) delta *= 0.4f       // rubber band past the ends
+                    scroll.snap(scroll.value - delta)
                     lastPos = pos
                     invalidate()
                 }
             }
             MotionEvent.ACTION_UP -> {
                 if (dragging) {
-                    vt?.computeCurrentVelocity(1000)
+                    vt?.computeCurrentVelocity(1000, ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat())
                     val v = -(if (grid) vt?.yVelocity ?: 0f else vt?.xVelocity ?: 0f)
-                    if (grid) scroller.fling(0, scroll.value.toInt(), 0, v.toInt(), 0, 0, 0, maxScroll().toInt())
-                    else scroller.fling(scroll.value.toInt(), 0, v.toInt(), 0, 0, maxScroll().toInt(), 0, 0)
+                    val cur = scroll.value.toInt(); val mx = maxScroll().toInt(); val over = dp(40f).toInt()
+                    val back = if (grid) scroller.springBack(0, cur, 0, 0, 0, mx) else scroller.springBack(cur, 0, 0, mx, 0, 0)
+                    if (!back) {
+                        if (grid) scroller.fling(0, cur, 0, v.toInt(), 0, 0, 0, mx, 0, over)
+                        else scroller.fling(cur, 0, v.toInt(), 0, 0, mx, 0, 0, over, 0)
+                    }
                     postInvalidateOnAnimation()
                 } else {
                     val i = hit(e.x, e.y)

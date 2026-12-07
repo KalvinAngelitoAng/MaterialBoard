@@ -145,7 +145,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun dp(v: Float) = v * dens
     private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
     private val padX get() = dp(4f)
-    private val padTop get() = dp(2f)
+    private val padTop get() = dp(4f)
     private val padBottom get() = dp(8f)
 
     fun apply(p: Prefs) {
@@ -216,7 +216,7 @@ class KeyboardView(context: Context) : View(context) {
                 val w = unit * k.weight
                 val hit = RectF(x, top, x + w, top + cellH)
                 val d = RectF(hit)
-                d.inset(dp(2.5f), dp(4f))
+                d.inset(dp(2.5f), dp(3f))
                 val fn = k.kind != Kind.CHAR && k.kind != Kind.SPACE && k.kind != Kind.SPACER || isFnChar(k, r, rows.size)
                 cells.add(Cell(k, hit, d, fn))
                 x += w
