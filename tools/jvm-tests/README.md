@@ -52,3 +52,8 @@ Tidak butuh android.jar:
 tujuan, kecepatan 200 % kira-kira dua kali lebih cepat, gerak sama di 30 dan 120 fps, dan animasi yang disela tidak melompat:
 
     kotlinc -no-stdlib -cp out:android.jar:kotlin-stdlib.jar -d testout18 tools/jvm-tests/Test18.kt && java -cp testout18:out:android.jar:kotlin-stdlib.jar Test18Kt
+
+`Test19` menguji layar data belajar (`LearnedDataActivity` + `Predictor`): daftar kata dan pasangan, hapus, blokir,
+buka blokir, tambah kata manual, dan data tetap tersimpan setelah dimuat ulang:
+
+    kotlinc -no-stdlib -cp out:android.jar:kotlin-stdlib.jar -d testout19 tools/jvm-tests/Test19.kt && java -cp testout19:out:android.jar:kotlin-stdlib.jar Test19Kt

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
@@ -31,13 +30,19 @@ import android.widget.Toast
  * Runs in the same process as the keyboard, so it edits the very same [Predictor] the keyboard uses.
  */
 class LearnedDataActivity : Activity() {
-    private val BG = Color.parseColor("#120E1A")
-    private val CARD = Color.parseColor("#1B1527")
-    private val LINE = Color.parseColor("#2B2240")
-    private val TEXT = Color.parseColor("#EFE8FF")
-    private val SUB = Color.parseColor("#9A8FB5")
-    private val ACC = Color.parseColor("#B691FF")
-    private val ON_ACC = Color.parseColor("#1A1028")
+    // materialBoard colors (the palette chosen in Tampilan, light or dark)
+    private val t by lazy { themeOf(Prefs(this)) }
+    private val BG get() = t.surface
+    private val CARD get() = t.surfaceLow
+    private val LINE get() = t.surfaceHighest
+    private val SEL get() = t.secondaryContainer
+    private val TEXT get() = t.onSurface
+    private val SUB get() = t.onSurfaceVariant
+    private val ACC get() = t.primary
+    private val ON_ACC get() = t.onPrimary
+    private val ERR get() = if (t.dark) 0xFF93000A.toInt() else 0xFFBA1A1A.toInt()       // M3 error / error container
+    private val ON_ERR get() = if (t.dark) 0xFFFFDAD6.toInt() else Color.WHITE
+    private lateinit var tabGroup: MbButtonGroup
 
     /** One list row. [id] is unique inside its tab. */
     private class Row(val first: String, val second: String?, val count: Int) {
@@ -54,7 +59,6 @@ class LearnedDataActivity : Activity() {
     private lateinit var selectBtn: Button
     private lateinit var actBtn: Button
     private lateinit var addBtn: Button
-    private val tabBtns = ArrayList<Button>()
 
     private var words: List<Row> = emptyList()
     private var pairs: List<Row> = emptyList()
@@ -72,33 +76,35 @@ class LearnedDataActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = "Data belajar"
-        actionBar?.setDisplayHomeAsUpEnabled(true)
+        actionBar?.hide()
         predictor = Predictor.get(this)
         window.decorView.setBackgroundColor(BG)
         window.statusBarColor = BG
         window.navigationBarColor = BG
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (t.dark) 0 else light, light)
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(10))
+            setPadding(dp(16), dp(8), dp(16), dp(12))
         }
         setContentView(root)
+        root.addView(IconView(this, IconView.BACK, TEXT).apply { contentDescription = "Kembali"; setOnClickListener { finish() } },
+            LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = -dp(8); topMargin = dp(8) })
+        root.addView(TextView(this).apply {
+            text = "Data belajar"; textSize = 30f; setTextColor(TEXT); typeface = MbFont.get(this@LearnedDataActivity, 650)
+            setPadding(dp(4), dp(12), 0, dp(8))
+        })
 
         summary = label("Memuat…", 13f, SUB).apply { setPadding(dp(2), 0, 0, dp(8)) }
         root.addView(summary)
 
-        val tabs = LinearLayout(this)
-        listOf("Kata", "Pasangan kata", "Diblokir").forEachIndexed { i, n ->
-            val b = Button(this).apply {
-                text = n
-                isAllCaps = false
-                textSize = 13f
-                setOnClickListener { switchTab(i) }
-            }
-            tabBtns.add(b)
-            tabs.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = if (i < 2) dp(6) else 0 })
+        tabGroup = MbButtonGroup(this, listOf("Kata", "Pasangan", "Diblokir")).apply {
+            this.t = this@LearnedDataActivity.t; setInitial(0); onSelect = { switchTab(it) }
         }
-        root.addView(tabs)
+        root.addView(tabGroup, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         hint = label("", 12f, SUB).apply { setPadding(dp(2), dp(8), 0, dp(6)) }
         root.addView(hint)
@@ -111,8 +117,9 @@ class LearnedDataActivity : Activity() {
             textSize = 15f
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            background = rounded(CARD, 12f)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            typeface = MbFont.get(this@LearnedDataActivity, 400)
+            background = rounded(LINE, 16f)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -122,9 +129,11 @@ class LearnedDataActivity : Activity() {
         bar.addView(search, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         sortBtn = Button(this).apply {
             isAllCaps = false
+            stateListAnimator = null
+            typeface = MbFont.get(this@LearnedDataActivity, 600, 40)
             textSize = 12f
             setTextColor(TEXT)
-            background = rounded(LINE, 12f)
+            background = rounded(SEL, 22f)
             setOnClickListener { sort = (sort + 1) % 3; applyFilter() }
         }
         bar.addView(sortBtn, LinearLayout.LayoutParams(dp(112), dp(44)).apply { leftMargin = dp(8) })
@@ -150,21 +159,27 @@ class LearnedDataActivity : Activity() {
         val actions = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         selectBtn = Button(this).apply {
             isAllCaps = false
+            stateListAnimator = null
+            typeface = MbFont.get(this@LearnedDataActivity, 600, 40)
             textSize = 13f
             setTextColor(TEXT)
-            background = rounded(LINE, 12f)
+            background = rounded(SEL, 22f)
             setOnClickListener { toggleSelectAll() }
         }
         addBtn = Button(this).apply {
             text = "Tambah"
             isAllCaps = false
+            stateListAnimator = null
+            typeface = MbFont.get(this@LearnedDataActivity, 600, 40)
             textSize = 13f
             setTextColor(TEXT)
-            background = rounded(LINE, 12f)
+            background = rounded(SEL, 22f)
             setOnClickListener { addWordDialog() }
         }
         actBtn = Button(this).apply {
             isAllCaps = false
+            stateListAnimator = null
+            typeface = MbFont.get(this@LearnedDataActivity, 600, 40)
             textSize = 14f
             setOnClickListener { confirmAction() }
         }
@@ -232,10 +247,6 @@ class LearnedDataActivity : Activity() {
     }
 
     private fun paintTabs() {
-        tabBtns.forEachIndexed { i, b ->
-            b.background = rounded(if (i == tab) ACC else LINE, 12f)
-            b.setTextColor(if (i == tab) ON_ACC else TEXT)
-        }
         hint.text = when (tab) {
             0 -> "Kata yang tidak ada di kamus tapi pernah kamu ketik. Ketuk untuk memilih lalu hapus yang keliru, misalnya salah ketik yang terlanjur dipelajari."
             1 -> "Urutan dua kata yang pernah kamu ketik berurutan. Ini dipakai untuk menebak kata berikutnya. Hapus pasangan yang salah atau tidak kamu mau."
@@ -280,8 +291,8 @@ class LearnedDataActivity : Activity() {
         actBtn.text = if (tab == 2) "Buka blokir ($n)" else "Hapus ($n)"
         actBtn.isEnabled = n > 0
         actBtn.alpha = if (n > 0) 1f else 0.45f
-        actBtn.setTextColor(if (danger) TEXT else ON_ACC)
-        actBtn.background = rounded(if (danger) Color.parseColor("#7A2E42") else ACC, 12f)
+        actBtn.setTextColor(if (danger) ON_ERR else ON_ACC)
+        actBtn.background = rounded(if (danger) ERR else ACC, 22f)
     }
 
     private fun toggleSelectAll() {
@@ -401,7 +412,7 @@ class LearnedDataActivity : Activity() {
             (inner.getChildAt(0) as CheckBox).isChecked = sel
             (inner.getChildAt(1) as TextView).text = if (r.second == null) r.first else "${r.first}  \u2192  ${r.second}"
             (inner.getChildAt(2) as TextView).text = if (tab == 2) "" else "\u00D7${r.count}"
-            inner.background = rounded(if (sel) LINE else CARD, 12f)
+            inner.background = rounded(if (sel) SEL else CARD, if (sel) 28f else 16f)
             return outer
         }
     }
@@ -417,6 +428,6 @@ class LearnedDataActivity : Activity() {
         text = t
         textSize = size
         setTextColor(color)
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = MbFont.get(this@LearnedDataActivity, 500)
     }
 }

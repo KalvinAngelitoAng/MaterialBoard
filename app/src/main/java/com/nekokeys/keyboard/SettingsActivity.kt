@@ -83,9 +83,16 @@ class SettingsActivity : Activity() {
         out.putStringArrayList("stack", ArrayList(stack))
     }
 
+    private var openedData = false
+
     override fun onResume() {
         super.onResume()
         refreshSetup()
+        // the statistics can have changed while the learned-data screen was open
+        if (openedData) {
+            openedData = false
+            if (stack.last() == PRIVACY && current != null) { rememberScroll(); host.removeView(current); current = null; show(null) }
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -763,6 +770,10 @@ class SettingsActivity : Activity() {
                 st.words, st.pairs, if (kb >= 1024) String.format("%.1f MB", kb / 1024) else String.format("%.0f KB", kb))
         }
         Group(col).apply {
+            add(row("Lihat & kelola data belajar", "Hapus salah ketik yang terlanjur dipelajari, blokir, atau tambah kata", IconView.KEYBOARD, chevron()) {
+                openedData = true
+                startActivity(Intent(this@SettingsActivity, LearnedDataActivity::class.java))
+            })
             add(switchRow("Belajar dari ketikan saya", "Kata baru dan pasangan kata, hanya di HP ini", { prefs.learning }) { prefs.learning = it })
             add(switchRow("Mode incognito", "Berhenti belajar sementara", { prefs.incognito }) { prefs.incognito = it })
         }.done()

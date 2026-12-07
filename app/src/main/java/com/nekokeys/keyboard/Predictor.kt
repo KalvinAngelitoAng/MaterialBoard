@@ -143,11 +143,14 @@ class Predictor private constructor(private val ctx: Context) {
         private const val MAX_FOLLOW = 30          // followers kept per word
         private const val DECAY_EVERY = 200_000L   // learned words between "forgetting" passes (about 2-4 months)
         private const val MAX_COUNT = 1_000_000
+        private const val MAX_BLOCKED = 2_000      // words the user deleted and asked never to learn again
     }
 
     @Volatile private var dicts: List<Dict?> = listOf(null, null)
     private val userCounts = HashMap<String, Int>()
     private val bigrams = HashMap<String, HashMap<String, Int>>()
+    private val blocked = LinkedHashSet<String>()   // deleted by the user: never learned again (oldest dropped first)
+    private val ready = java.util.concurrent.CountDownLatch(1)
     @Volatile private var dirty = false
     private var events = 0L
     private var pairCount = 0
@@ -183,11 +186,18 @@ class Predictor private constructor(private val ctx: Context) {
     // ---------- loading / saving ----------
 
     private fun load() {
-        dicts = listOf("words_en.txt", "words_id.txt").map { n ->
-            try { buildDict(ctx.assets.open(n).bufferedReader().readLines()) } catch (e: Exception) { null }
+        try {
+            dicts = listOf("words_en.txt", "words_id.txt").map { n ->
+                try { buildDict(ctx.assets.open(n).bufferedReader().readLines()) } catch (e: Exception) { null }
+            }
+            synchronized(this) { loadUser() }
+        } finally {
+            ready.countDown()
         }
-        synchronized(this) { loadUser() }
     }
+
+    /** Blocks (call it off the main thread) until the dictionaries and the learned data are loaded. */
+    fun awaitReady(timeoutMs: Long = 8000): Boolean = ready.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
 
     private fun buildDict(lines: List<String>): Dict {
         val m = LinkedHashMap<String, Int>()
@@ -214,6 +224,7 @@ class Predictor private constructor(private val ctx: Context) {
                         "H" -> { if (p.size >= 3) events = p[2].toLongOrNull() ?: 0L }
                         "W" -> { if (p.size == 3) userCounts[p[1]] = (p[2].toIntOrNull() ?: 1).coerceIn(1, MAX_COUNT) }
                         "B" -> { if (p.size == 4) bigrams.getOrPut(p[1]) { HashMap() }[p[2]] = (p[3].toIntOrNull() ?: 1).coerceIn(1, MAX_COUNT) }
+                        "X" -> { if (p.size == 2 && p[1].isNotEmpty()) blocked.add(p[1]) }   // older versions simply ignore this line
                     }
                 }
             } else {
@@ -240,6 +251,7 @@ class Predictor private constructor(private val ctx: Context) {
             append("H\t2\t").append(events).append('\n')
             for ((w, c) in userCounts) append("W\t").append(w).append('\t').append(c).append('\n')
             for ((p, m) in bigrams) for ((w, c) in m) append("B\t").append(p).append('\t').append(w).append('\t').append(c).append('\n')
+            for (w in blocked) append("X\t").append(w).append('\n')
         }
     }
 
@@ -281,12 +293,88 @@ class Predictor private constructor(private val ctx: Context) {
     @Synchronized fun clearAll() {
         userCounts.clear()
         bigrams.clear()
+        blocked.clear()
         pairCount = 0
         events = 0
         dirty = false
         synchronized(writeLock) {
             for (n in listOf("userdata.v2", "userdata.v2.tmp", "user_words.tsv", "bigrams.tsv")) File(ctx.filesDir, n).delete()
         }
+    }
+
+    // ---------- view / edit what was learned (used by LearnedDataActivity) ----------
+
+    class LearnedPair(val prev: String, val next: String, val count: Int)
+
+    /** New words the dictionaries do not know, with how often they were typed. */
+    @Synchronized fun learnedWords(): List<Pair<String, Int>> = userCounts.entries.map { it.key to it.value }
+
+    /** Remembered "word -> next word" pairs. */
+    @Synchronized fun learnedPairs(): List<LearnedPair> {
+        val out = ArrayList<LearnedPair>(pairCount)
+        for ((p, m) in bigrams) for ((w, c) in m) out.add(LearnedPair(p, w, c))
+        return out
+    }
+
+    /** Words the user deleted and that will not be learned again. */
+    @Synchronized fun blockedWords(): List<String> = blocked.sorted()
+
+    private fun addBlocked(w: String) {
+        blocked.remove(w)
+        blocked.add(w)
+        while (blocked.size > MAX_BLOCKED) { val it = blocked.iterator(); it.next(); it.remove() }
+    }
+
+    /**
+     * Forgets these learned words and every pair that mentions them (as first or second word).
+     * With [block] the keyboard also refuses to learn them again. Returns how many words were removed.
+     */
+    @Synchronized fun deleteWords(words: Collection<String>, block: Boolean): Int {
+        val set = words.toHashSet()
+        var n = 0
+        for (w in set) if (userCounts.remove(w) != null) n++
+        val bi = bigrams.entries.iterator()
+        while (bi.hasNext()) {
+            val e = bi.next()
+            if (e.key in set) { bi.remove(); continue }
+            e.value.keys.removeAll(set)
+            if (e.value.isEmpty()) bi.remove()
+        }
+        pairCount = bigrams.values.sumOf { it.size }
+        if (block) for (w in set) addBlocked(w)
+        dirty = true
+        return n
+    }
+
+    /** Forgets single "prev -> next" pairs. Returns how many were removed. */
+    @Synchronized fun deletePairs(pairs: Collection<Pair<String, String>>): Int {
+        var n = 0
+        for ((p, w) in pairs) {
+            val m = bigrams[p] ?: continue
+            if (m.remove(w) != null) { n++; if (m.isEmpty()) bigrams.remove(p) }
+        }
+        pairCount = bigrams.values.sumOf { it.size }
+        if (n > 0) dirty = true
+        return n
+    }
+
+    /** Lets the keyboard learn these words again. */
+    @Synchronized fun unblock(words: Collection<String>): Int {
+        val n = words.count { blocked.remove(it) }
+        if (n > 0) dirty = true
+        return n
+    }
+
+    /** Teaches a word by hand. 0 = added, 1 = not a usable word, 2 = already in a dictionary. Also lifts a block on it. */
+    @Synchronized fun addWord(raw: String): Int {
+        val w = raw.lowercase().trim().trim('\'')
+        if (w.length < 2 || w.length > 30 || w.any { it.isDigit() || it.isWhitespace() }) return 1
+        if (inDict(w)) return 2
+        blocked.remove(w)
+        userCounts[w] = max(userCounts[w] ?: 0, 3)
+        dirty = true
+        if (userCounts.size > MAX_WORDS) enforceCaps()
+        return 0
     }
 
     // ---------- learning ----------
@@ -321,8 +409,9 @@ class Predictor private constructor(private val ctx: Context) {
     @Synchronized fun learn(prev: String, word: String) {
         val w = word.lowercase().trim('\'')
         if (w.length < 2 || w.length > 30 || w.any { it.isDigit() }) return
+        if (w in blocked) return                                   // the user deleted this word on purpose
         if (!inDict(w)) userCounts[w] = min(MAX_COUNT, (userCounts[w] ?: 0) + 1)
-        if (prev.isNotEmpty() && prev.length <= 30) {
+        if (prev.isNotEmpty() && prev.length <= 30 && prev !in blocked) {
             val m = bigrams.getOrPut(prev) { HashMap() }
             val old = m[w]
             if (old == null) { m[w] = 1; pairCount++ } else { m[w] = min(MAX_COUNT, old + 1) }
@@ -407,7 +496,7 @@ class Predictor private constructor(private val ctx: Context) {
 
     @Synchronized fun accept(word: String) {
         val w = word.lowercase().trim('\'')
-        if (w.length >= 2 && !inDict(w)) {
+        if (w.length >= 2 && !inDict(w) && w !in blocked) {
             userCounts[w] = max(userCounts[w] ?: 0, 2)
             dirty = true
             if (userCounts.size > MAX_WORDS) enforceCaps()
