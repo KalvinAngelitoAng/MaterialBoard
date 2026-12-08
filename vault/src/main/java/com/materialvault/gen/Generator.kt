@@ -55,6 +55,7 @@ class Generator(private val rng: SecureRandom = SecureRandom()) {
     fun passwordBits(length: Int, lower: Boolean, upper: Boolean, digits: Boolean, symbols: Boolean) =
         bits(pool(lower, upper, digits, symbols).length, length)
 
-    fun passphraseBits(listSize: Int, count: Int, capitalize: Boolean, digit: Boolean) =
+    /** Capitalising every word adds nothing (it is not random); one random digit in a random word adds log2(count * 10). */
+    fun passphraseBits(listSize: Int, count: Int, digit: Boolean) =
         bits(listSize, count) + (if (digit) bits(count, 1) + bits(10, 1) else 0.0)
 }

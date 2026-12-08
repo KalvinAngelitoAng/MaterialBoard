@@ -54,6 +54,11 @@ class FillRequestInfo(
     }
 }
 
+/*
+ * The Dataset / FillResponse builders used here are the API 30 ones (minSdk 30). Android 13 deprecated them in favour of
+ * Presentations/Field, but they keep working and behave the same; one code path for every supported version.
+ */
+@Suppress("DEPRECATION")
 object FillBuilder {
     private val codes = AtomicInteger(1000)
 
@@ -83,7 +88,7 @@ object FillBuilder {
         for (e in res.matches.take(8)) b.addDataset(dataset(ctx, r, e, i++))
         for (e in res.unpinned.take(3)) b.addDataset(confirmDataset(ctx, r, e, i++))
         if (res.certMismatch.isNotEmpty()) b.addDataset(warningDataset(ctx, r, i++))
-        if (res.matches.isEmpty() && res.unpinned.isEmpty()) b.addDataset(pickDataset(ctx, r, i++))
+        if (res.matches.isEmpty() && res.unpinned.isEmpty()) b.addDataset(pickDataset(ctx, r, i))
         save(r)?.let { b.setSaveInfo(it) }
         b.setClientState(Bundle().apply { putString("pkg", r.target.pkg) })
         return b.build()

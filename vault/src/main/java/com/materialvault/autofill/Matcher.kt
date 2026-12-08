@@ -65,7 +65,7 @@ object Matcher {
         val domain = t.trustedDomain
         if (domain != null) {
             val m = entries.filter { e -> e.urls.any { u -> hostOf(u)?.let { sameSite(psl, it, domain) } == true } }
-            return Result(order(m, t), emptyList(), emptyList(), false)
+            return Result(order(m), emptyList(), emptyList(), false)
         }
         val matches = ArrayList<Entry>(); val unpinned = ArrayList<Entry>(); val bad = ArrayList<Entry>()
         for (e in entries) {
@@ -77,11 +77,11 @@ object Matcher {
                 else -> bad.add(e)
             }
         }
-        return Result(order(matches, t), order(unpinned, t), bad, t.webDomain != null && t.browser == null)
+        return Result(order(matches), order(unpinned), bad, t.webDomain != null && t.browser == null)
     }
 
     /** Most recently used first, then by name. */
-    private fun order(l: List<Entry>, t: Target) = l.sortedWith(compareByDescending<Entry> { it.lastUsedAt }.thenBy { it.display.lowercase() })
+    private fun order(l: List<Entry>) = l.sortedWith(compareByDescending<Entry> { it.lastUsedAt }.thenBy { it.display.lowercase() })
 
     /** Adds (or pins) an app link on an entry. */
     fun link(e: Entry, pkg: String, cert: String): Entry {

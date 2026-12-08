@@ -62,7 +62,7 @@ fun main() {
     repeat(100_000) { g.passphrase(words, 4).split('-').forEach { wc[idx[it]!!]++ } }
     val xw = chi2(wc); val dfw = words.size - 1
     check("words uniform (chi-square over 400k picks)", xw < crit(dfw), "chi2=%.0f df=$dfw crit=%.0f".format(xw, crit(dfw)))
-    check("bits: 5 words = 60", Math.abs(g.passphraseBits(4096, 5, false, false) - 60.0) < 1e-9)
+    check("bits: 5 words = 60", Math.abs(g.passphraseBits(4096, 5, false) - 60.0) < 1e-9)
 
     // ---- strength meter
     val st = Strength(words)
