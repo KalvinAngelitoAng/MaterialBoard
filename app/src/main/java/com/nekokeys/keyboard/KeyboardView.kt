@@ -52,6 +52,8 @@ class KeyboardView(context: Context) : View(context) {
     private class Ptr(val id: Int, val startCell: Cell, val x0: Float, val y0: Float) {
         var cell = startCell
         var lastX = x0
+        var lx = x0          // position of the previous MOVE, to spot jumps
+        var ly = y0
         var spaceAcc = 0f
         var consumed = false
         var swiping = false
@@ -484,6 +486,8 @@ class KeyboardView(context: Context) : View(context) {
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                // a first finger while pointers are still recorded means an UP never arrived: drop them (and their repeats)
+                if (e.actionMasked == MotionEvent.ACTION_DOWN && ptrs.size() > 0) cancelAll()
                 val i = e.actionIndex
                 down(e.getPointerId(i), e.getX(i), e.getY(i))
             }
@@ -514,6 +518,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun down(id: Int, x: Float, y: Float) {
         val cell = cellAt(x, y) ?: return
+        ptrs.get(id)?.let { cancelCallbacks(it); pressOff(it.cell) }
         val p = Ptr(id, cell, x, y)
         ptrs.put(id, p)
         haptic()
@@ -523,6 +528,8 @@ class KeyboardView(context: Context) : View(context) {
             var interval = 90L
             val r = object : Runnable {
                 override fun run() {
+                    // only while this finger is really still down on a visible keyboard
+                    if (ptrs.get(p.id) !== p || p.rep !== this || !isShown || !isAttachedToWindow) { if (p.rep === this) p.rep = null; return }
                     listener?.onDelete()
                     if (haptics && interval > 50) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     interval = max(35L, interval - 6)
@@ -609,6 +616,20 @@ class KeyboardView(context: Context) : View(context) {
             return
         }
         if (p.gliding) { addGlidePoint(x, y); invalidate(); return }
+        // A finger cannot travel this far between two touch events. When two quick taps on different keys
+        // (Q then backspace) come so close that the screen reports them as one finger "jumping", treat it as
+        // what it was: the first tap ends where it was and a new tap starts at the new place.
+        val jx = x - p.lx
+        val jy = y - p.ly
+        val jump = if (p.cell.key.kind == Kind.DELETE) dp(36f) else dp(64f)   // backspace: even a jump to the next key
+        if (jx * jx + jy * jy > jump * jump) {
+            if (p.swiping) { p.words = 0; listener?.onDeleteSwipe(0) }   // never delete words because of a jump
+            up(id, p.lx, p.ly)
+            down(id, x, y)
+            return
+        }
+        p.lx = x
+        p.ly = y
         val k = p.cell.key
         when (k.kind) {
             Kind.SPACE -> { // swipe on spacebar = move cursor
@@ -627,7 +648,9 @@ class KeyboardView(context: Context) : View(context) {
             }
             Kind.DELETE -> { // swipe left on backspace = delete word by word
                 val dx = p.x0 - x
-                val w = if (dx < dp(18f)) 0 else ((dx - dp(18f)) / dp(40f)).toInt() + 1
+                // only a sideways drag along the bottom rows counts; a finger that wanders up into the letters does not
+                val offRow = abs(y - p.y0) > p.startCell.hit.height() * 1.2f
+                val w = if (offRow || dx < dp(18f)) 0 else ((dx - dp(18f)) / dp(40f)).toInt() + 1
                 if (w > 0 && !p.swiping) {
                     p.swiping = true
                     p.rep?.let { ui.removeCallbacks(it) }
@@ -719,6 +742,14 @@ class KeyboardView(context: Context) : View(context) {
         p.rep?.let { ui.removeCallbacks(it) }
         p.lp = null
         p.rep = null
+    }
+
+    /** Forgets every finger and stops key repeat (keyboard hidden, panel opened, field changed). */
+    fun cancelTouches() = cancelAll()
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility != VISIBLE) cancelAll()
     }
 
     private fun cancelAll() {
