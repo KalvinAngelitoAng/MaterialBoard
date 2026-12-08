@@ -1,0 +1,176 @@
+{
+  "_about": "Hand-built AssistStructure fixtures modelled on typical login screens of the apps/sites in the plan's test matrix. They are reconstructions, not captures: extend them with real structures (same JSON shape, values removed) when testing on devices. inputType: 1 text, 129 textPassword, 145 visiblePassword, 225 webPassword, 33 email, 209 webEmail, 18 numberPassword, 3 phone, 2 number. autofillType 1 = text.",
+  "screens": [
+    {
+      "name": "01 Instagram-style native login (username hint, no autofill hints)",
+      "expect": {"username": "u", "password": "p"},
+      "tree": {"id": "root", "cls": "android.widget.ScrollView", "children": [
+        {"id": "logo", "cls": "android.widget.ImageView"},
+        {"id": "u", "cls": "android.widget.EditText", "idEntry": "login_username", "hint": "Phone number, username or email", "inputType": 524289, "af": 1},
+        {"id": "p", "cls": "android.widget.EditText", "idEntry": "password", "hint": "Password", "inputType": 129, "af": 1},
+        {"id": "btn", "cls": "android.widget.Button"}
+      ]}
+    },
+    {
+      "name": "02 X-style step 1: username only, explicit autofill hint",
+      "expect": {"username": "u", "password": null},
+      "tree": {"id": "root", "children": [
+        {"id": "title", "cls": "android.widget.TextView"},
+        {"id": "u", "cls": "android.widget.EditText", "hints": ["username"], "hint": "Phone, email, or username", "inputType": 1, "af": 1}
+      ]}
+    },
+    {
+      "name": "03 X-style step 2: password only (username shown as read-only text)",
+      "expect": {"username": null, "password": "p"},
+      "tree": {"id": "root", "children": [
+        {"id": "shown", "cls": "android.widget.TextView", "af": 0},
+        {"id": "p", "cls": "android.widget.EditText", "hints": ["password"], "inputType": 129, "af": 1}
+      ]}
+    },
+    {
+      "name": "04 WhatsApp-style phone registration (no password: not a login screen)",
+      "expect": null,
+      "tree": {"id": "root", "children": [
+        {"id": "cc", "cls": "android.widget.EditText", "inputType": 3, "af": 1, "idEntry": "registration_cc"},
+        {"id": "phone", "cls": "android.widget.EditText", "inputType": 3, "af": 1, "idEntry": "registration_phone", "hint": "phone number"}
+      ]}
+    },
+    {
+      "name": "05 BCA-mobile-style: user id + numeric PIN",
+      "expect": {"username": "u", "password": "p"},
+      "tree": {"id": "root", "children": [
+        {"id": "u", "cls": "android.widget.EditText", "idEntry": "et_user_id", "hint": "Kode akses / User ID", "inputType": 1, "af": 1},
+        {"id": "p", "cls": "android.widget.EditText", "idEntry": "et_pin", "inputType": 18, "af": 1},
+        {"id": "kb", "cls": "android.view.View"}
+      ]}
+    },
+    {
+      "name": "06 livin'-style custom fields: password without password inputType, found by id",
+      "expect": {"username": "u", "password": "p"},
+      "tree": {"id": "root", "children": [{"id": "card", "children": [
+        {"id": "u", "cls": "com.example.ui.MandiriTextField", "idEntry": "edt_username", "inputType": 1, "af": 1},
+        {"id": "p", "cls": "com.example.ui.MandiriTextField", "idEntry": "edt_password", "inputType": 1, "af": 1}
+      ]}]}
+    },
+    {
+      "name": "07 Shopee-style app: search bar above the login form is ignored",
+      "expect": {"username": "u", "password": "p"},
+      "tree": {"id": "root", "children": [
+        {"id": "search", "cls": "android.widget.EditText", "hint": "Cari di Shopee", "inputType": 1, "af": 1},
+        {"id": "u", "cls": "android.widget.EditText", "hint": "No. Handphone/Email/Username", "inputType": 1, "af": 1},
+        {"id": "p", "cls": "android.widget.EditText", "hint": "Password", "inputType": 129, "af": 1}
+      ]}
+    },
+    {
+      "name": "08 Tokopedia-style step 1 without hints: a guess is not enough (null)",
+      "expect": null,
+      "tree": {"id": "root", "children": [
+        {"id": "u", "cls": "android.widget.EditText", "hint": "Nomor HP atau Email", "inputType": 1, "af": 1}
+      ]}
+    },
+    {
+      "name": "09 Google sign-in in Chrome, step 1 (autocomplete=username)",
+      "expect": {"username": "u", "password": null, "domain": "accounts.google.com"},
+      "tree": {"id": "root", "cls": "android.webkit.WebView", "domain": "accounts.google.com", "children": [
+        {"id": "u", "html": {"tag": "input", "type": "email", "autocomplete": "username", "name": "identifier"}, "af": 1, "inputType": 209},
+        {"id": "next", "html": {"tag": "button"}, "af": 0}
+      ]}
+    },
+    {
+      "name": "10 Generic web login in Chrome (name=email, current-password, hidden csrf, submit)",
+      "expect": {"username": "u", "password": "p", "domain": "www.tokopedia.com"},
+      "tree": {"id": "root", "cls": "android.webkit.WebView", "domain": "www.tokopedia.com", "children": [
+        {"id": "csrf", "html": {"tag": "input", "type": "hidden", "name": "csrf"}, "af": 1},
+        {"id": "u", "html": {"tag": "input", "type": "text", "name": "email"}, "af": 1, "inputType": 1},
+        {"id": "p", "html": {"tag": "input", "type": "password", "autocomplete": "current-password"}, "af": 1, "inputType": 225},
+        {"id": "go", "html": {"tag": "input", "type": "submit"}, "af": 1}
+      ]}
+    },
+    {
+      "name": "11 Phishing iframe: bank page hosts a login frame from another domain",
+      "expect": {"username": "u", "password": "p", "domain": "evil.example"},
+      "tree": {"id": "root", "cls": "android.webkit.WebView", "domain": "www.bank.co.id", "children": [
+        {"id": "banner", "cls": "android.view.View"},
+        {"id": "frame", "domain": "evil.example", "children": [
+          {"id": "u", "html": {"tag": "input", "type": "text", "name": "user"}, "af": 1, "inputType": 1},
+          {"id": "p", "html": {"tag": "input", "type": "password"}, "af": 1, "inputType": 225}
+        ]}
+      ]}
+    },
+    {
+      "name": "12 Sign-up page: email + new-password + confirm",
+      "expect": {"username": "u", "password": "p1", "newPassword": true, "domain": "shopee.co.id"},
+      "tree": {"id": "root", "domain": "shopee.co.id", "children": [
+        {"id": "u", "html": {"tag": "input", "type": "email", "autocomplete": "email"}, "af": 1, "inputType": 209},
+        {"id": "p1", "html": {"tag": "input", "type": "password", "autocomplete": "new-password"}, "af": 1, "inputType": 225},
+        {"id": "p2", "html": {"tag": "input", "type": "password", "autocomplete": "new-password"}, "af": 1, "inputType": 225}
+      ]}
+    },
+    {
+      "name": "13 Change password screen: fill the current password, not the new ones",
+      "expect": {"username": null, "password": "cur", "newPassword": true},
+      "tree": {"id": "root", "children": [
+        {"id": "cur", "cls": "android.widget.EditText", "hints": ["password"], "inputType": 129, "af": 1},
+        {"id": "n1", "cls": "android.widget.EditText", "hints": ["newPassword"], "inputType": 129, "af": 1},
+        {"id": "n2", "cls": "android.widget.EditText", "hints": ["newPassword"], "inputType": 129, "af": 1}
+      ]}
+    },
+    {
+      "name": "14 OTP screen (SMS code) is not a login screen",
+      "expect": null,
+      "tree": {"id": "root", "children": [
+        {"id": "otp", "cls": "android.widget.EditText", "hints": ["smsOTPCode"], "inputType": 2, "af": 1}
+      ]}
+    },
+    {
+      "name": "15 Card payment form is not a login screen",
+      "expect": null,
+      "tree": {"id": "root", "children": [
+        {"id": "cc", "cls": "android.widget.EditText", "hints": ["creditCardNumber"], "inputType": 2, "af": 1},
+        {"id": "exp", "cls": "android.widget.EditText", "hints": ["creditCardExpirationDate"], "inputType": 4, "af": 1},
+        {"id": "cvc", "cls": "android.widget.EditText", "hints": ["creditCardSecurityCode"], "inputType": 18, "af": 1}
+      ]}
+    },
+    {
+      "name": "16 App opted out (importantForAutofill = noExcludeDescendants on the form)",
+      "expect": null,
+      "tree": {"id": "root", "children": [{"id": "form", "important": 8, "children": [
+        {"id": "u", "cls": "android.widget.EditText", "inputType": 33, "af": 1},
+        {"id": "p", "cls": "android.widget.EditText", "inputType": 129, "af": 1}
+      ]}]}
+    },
+    {
+      "name": "17 Invisible honeypot password field is skipped",
+      "expect": {"username": "u", "password": "p"},
+      "tree": {"id": "root", "children": [
+        {"id": "trap", "cls": "android.widget.EditText", "inputType": 129, "af": 1, "visible": false},
+        {"id": "u", "cls": "android.widget.EditText", "inputType": 33, "af": 1},
+        {"id": "p", "cls": "android.widget.EditText", "inputType": 129, "af": 1}
+      ]}
+    },
+    {
+      "name": "18 React-Native-style app: email + web password with hints",
+      "expect": {"username": "u", "password": "p"},
+      "tree": {"id": "root", "cls": "com.facebook.react.ReactRootView", "children": [{"id": "v", "children": [
+        {"id": "u", "cls": "com.facebook.react.views.textinput.ReactEditText", "hints": ["emailAddress"], "inputType": 33, "af": 1},
+        {"id": "p", "cls": "com.facebook.react.views.textinput.ReactEditText", "hints": ["password"], "inputType": 225, "af": 1}
+      ]}]}
+    },
+    {
+      "name": "19 Indonesian ids without inputType: 'surel' and 'kata_sandi'",
+      "expect": {"username": "u", "password": "p"},
+      "tree": {"id": "root", "children": [
+        {"id": "u", "cls": "android.widget.EditText", "idEntry": "input_surel", "inputType": 1, "af": 1},
+        {"id": "p", "cls": "android.widget.EditText", "idEntry": "input_kata_sandi", "inputType": 1, "af": 1}
+      ]}
+    },
+    {
+      "name": "20 Unusual layout: password above the username",
+      "expect": {"username": "u", "password": "p"},
+      "tree": {"id": "root", "children": [
+        {"id": "p", "cls": "android.widget.EditText", "inputType": 129, "af": 1},
+        {"id": "u", "cls": "android.widget.EditText", "hints": ["username"], "inputType": 1, "af": 1}
+      ]}
+    }
+  ]
+}

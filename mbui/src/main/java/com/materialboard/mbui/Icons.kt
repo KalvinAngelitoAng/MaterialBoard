@@ -403,5 +403,135 @@ object Icons {
         c.drawCircle(cx + s * 0.45f, cy - s * 0.35f, s * 0.15f, p)
     }
 
+    // ---------------- materialVault icons (same stroke language: s ≈ a fifth of the box, 0.2 s strokes) ----------------
+
+    /** A key: round bow with a hole, a shaft and two teeth. */
+    fun key(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        c.drawCircle(cx - s * 0.55f, cy, s * 0.5f, p)
+        c.drawLine(cx - s * 0.05f, cy, cx + s * 1.1f, cy, p)
+        c.drawLine(cx + s * 0.7f, cy, cx + s * 0.7f, cy + s * 0.45f, p)
+        c.drawLine(cx + s * 1.05f, cy, cx + s * 1.05f, cy + s * 0.35f, p)
+    }
+
+    fun eye(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint, off: Boolean) {
+        stroke(p, s * 0.2f)
+        path.reset()
+        path.moveTo(cx - s * 1.15f, cy)
+        path.quadTo(cx, cy - s * 1.25f, cx + s * 1.15f, cy)
+        path.quadTo(cx, cy + s * 1.25f, cx - s * 1.15f, cy)
+        c.drawPath(path, p)
+        c.drawCircle(cx, cy, s * 0.32f, p)
+        if (off) c.drawLine(cx - s * 0.95f, cy - s * 0.95f, cx + s * 0.95f, cy + s * 0.95f, p)
+    }
+
+    fun copy(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        rect.set(cx - s * 0.45f, cy - s * 0.65f, cx + s * 0.95f, cy + s * 1.0f)
+        c.drawRoundRect(rect, s * 0.22f, s * 0.22f, p)
+        path.reset()
+        path.moveTo(cx - s * 0.85f, cy + s * 0.55f); path.lineTo(cx - s * 0.85f, cy - s * 0.85f)
+        path.quadTo(cx - s * 0.85f, cy - s * 1.05f, cx - s * 0.65f, cy - s * 1.05f); path.lineTo(cx + s * 0.55f, cy - s * 1.05f)
+        c.drawPath(path, p)
+    }
+
+    /** Fingerprint: three nested arcs and a centre line. */
+    fun fingerprint(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.16f)
+        for ((i, r) in floatArrayOf(1.05f, 0.75f, 0.45f).withIndex()) {
+            rect.set(cx - s * r, cy - s * r * 1.1f, cx + s * r, cy + s * r * 1.1f)
+            c.drawArc(rect, 200f - i * 10f, 140f + i * 20f, false, p)
+            c.drawArc(rect, 10f, 60f - i * 15f, false, p)
+        }
+        c.drawLine(cx, cy - s * 0.15f, cx, cy + s * 0.75f, p)
+    }
+
+    fun shield(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        path.reset()
+        path.moveTo(cx, cy - s * 1.1f)
+        path.lineTo(cx + s * 0.95f, cy - s * 0.7f)
+        path.quadTo(cx + s * 0.95f, cy + s * 0.75f, cx, cy + s * 1.15f)
+        path.quadTo(cx - s * 0.95f, cy + s * 0.75f, cx - s * 0.95f, cy - s * 0.7f)
+        path.close()
+        c.drawPath(path, p)
+        path.reset()
+        path.moveTo(cx - s * 0.4f, cy); path.lineTo(cx - s * 0.08f, cy + s * 0.32f); path.lineTo(cx + s * 0.45f, cy - s * 0.3f)
+        c.drawPath(path, p)
+    }
+
+    /** A die showing five: "generate". */
+    fun dice(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        rect.set(cx - s, cy - s, cx + s, cy + s)
+        c.drawRoundRect(rect, s * 0.35f, s * 0.35f, p)
+        fill(p)
+        val d = s * 0.45f; val r = s * 0.14f
+        c.drawCircle(cx - d, cy - d, r, p); c.drawCircle(cx + d, cy - d, r, p); c.drawCircle(cx, cy, r, p)
+        c.drawCircle(cx - d, cy + d, r, p); c.drawCircle(cx + d, cy + d, r, p)
+    }
+
+    fun edit(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        path.reset()
+        path.moveTo(cx - s * 0.95f, cy + s * 0.95f); path.lineTo(cx - s * 0.85f, cy + s * 0.4f); path.lineTo(cx + s * 0.55f, cy - s * 1.0f)
+        path.lineTo(cx + s * 1.0f, cy - s * 0.55f); path.lineTo(cx - s * 0.4f, cy + s * 0.85f); path.close()
+        c.drawPath(path, p)
+        c.drawLine(cx + s * 0.25f, cy - s * 0.7f, cx + s * 0.7f, cy - s * 0.25f, p)
+    }
+
+    fun star(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint, filled: Boolean) {
+        stroke(p, s * 0.18f)
+        path.reset()
+        for (i in 0 until 10) {
+            val r = if (i % 2 == 0) s * 1.1f else s * 0.48f
+            val a = Math.PI / 5 * i - Math.PI / 2
+            val x = cx + r * Math.cos(a).toFloat(); val y = cy + s * 0.08f + r * Math.sin(a).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        if (filled) p.style = Paint.Style.FILL_AND_STROKE
+        c.drawPath(path, p)
+    }
+
+    fun warning(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        path.reset()
+        path.moveTo(cx, cy - s * 1.05f); path.lineTo(cx + s * 1.15f, cy + s * 0.95f); path.lineTo(cx - s * 1.15f, cy + s * 0.95f); path.close()
+        c.drawPath(path, p)
+        c.drawLine(cx, cy - s * 0.35f, cx, cy + s * 0.3f, p)
+        fill(p)
+        c.drawCircle(cx, cy + s * 0.62f, s * 0.12f, p)
+    }
+
+    /** Arrow into (down = true) or out of a tray: import / export. */
+    fun transfer(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint, down: Boolean) {
+        stroke(p, s * 0.2f)
+        path.reset()
+        path.moveTo(cx - s * 1.0f, cy + s * 0.35f); path.lineTo(cx - s * 1.0f, cy + s * 1.0f); path.lineTo(cx + s * 1.0f, cy + s * 1.0f); path.lineTo(cx + s * 1.0f, cy + s * 0.35f)
+        c.drawPath(path, p)
+        c.drawLine(cx, cy - s * 1.05f, cx, cy + s * 0.45f, p)
+        val tip = if (down) cy + s * 0.45f else cy - s * 1.05f
+        val dir = if (down) -1f else 1f
+        c.drawLine(cx, tip, cx - s * 0.45f, tip + dir * s * 0.45f, p)
+        c.drawLine(cx, tip, cx + s * 0.45f, tip + dir * s * 0.45f, p)
+    }
+
+    fun link(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        c.save(); c.rotate(-45f, cx, cy)
+        rect.set(cx - s * 1.2f, cy - s * 0.42f, cx - s * 0.05f, cy + s * 0.42f); c.drawRoundRect(rect, s * 0.42f, s * 0.42f, p)
+        rect.set(cx + s * 0.05f, cy - s * 0.42f, cx + s * 1.2f, cy + s * 0.42f); c.drawRoundRect(rect, s * 0.42f, s * 0.42f, p)
+        c.drawLine(cx - s * 0.45f, cy, cx + s * 0.45f, cy, p)
+        c.restore()
+    }
+
+    fun clock(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) {
+        stroke(p, s * 0.2f)
+        c.drawCircle(cx, cy, s, p)
+        c.drawLine(cx, cy, cx, cy - s * 0.55f, p)
+        c.drawLine(cx, cy, cx + s * 0.4f, cy + s * 0.25f, p)
+    }
+
     fun language(c: Canvas, cx: Float, cy: Float, s: Float, p: Paint) = globe(c, cx, cy, s, p)
 }
