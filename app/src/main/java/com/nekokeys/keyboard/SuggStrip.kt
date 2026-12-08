@@ -27,6 +27,7 @@ class SuggStrip(context: Context) : View(context) {
         textAlign = Paint.Align.CENTER
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16.5f, resources.displayMetrics)
     }
+    private val baseSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16.5f, resources.displayMetrics)
     private val fReg = MbFont.get(context, 400)
     private val fEmph = MbFont.get(context, 600, 30)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -76,6 +77,7 @@ class SuggStrip(context: Context) : View(context) {
         if (width == 0) return
         if (emph < 0) { pillW.to(0f, "pill"); return }
         tp.typeface = fEmph
+        tp.textSize = baseSize
         val w = minOf(slotW() - dp(8f), tp.measureText(shown[emph]) + dp(32f)).coerceAtLeast(dp(56f))
         val x = slotW() * emph + slotW() / 2f
         if (snap) { pillX.snap(x); pillW.snap(w); return }
@@ -112,7 +114,7 @@ class SuggStrip(context: Context) : View(context) {
             val col = if (isEmph) colEmph else colText
             val a = e.coerceIn(0f, 1f)
             tp.color = (col and 0x00FFFFFF) or ((255 * a).toInt() shl 24)
-            val label = TextUtils.ellipsize(s, tp, slotW() - dp(16f), TextUtils.TruncateAt.END).toString()
+            val label = fit(s, if (isEmph) slotW() - dp(28f) else slotW() - dp(14f))
             tp.getFontMetrics(fm)
             val cx = slotW() * i + slotW() / 2f
             val cy = h / 2f + (1f - e) * h * 0.45f
@@ -123,6 +125,20 @@ class SuggStrip(context: Context) : View(context) {
             c.restore()
         }
         if (moving) postInvalidateOnAnimation() else clock.reset()
+    }
+
+    /**
+     * Makes [s] fit [maxW] with the current typeface: first the text gets smaller (down to 70 %), so long words such as
+     * "Aggressively" are shown whole; only a word that still does not fit is shortened, in the middle, so its ending,
+     * where similar suggestions differ, stays visible ("Aggre…ssively"). Leaves tp.textSize set for drawing.
+     */
+    private fun fit(s: String, maxW: Float): String {
+        tp.textSize = baseSize
+        val w = tp.measureText(s)
+        if (w <= maxW) return s
+        tp.textSize = (baseSize * maxW / w).coerceAtLeast(baseSize * 0.7f)
+        if (tp.measureText(s) <= maxW) return s
+        return TextUtils.ellipsize(s, tp, maxW, TextUtils.TruncateAt.MIDDLE).toString()
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
