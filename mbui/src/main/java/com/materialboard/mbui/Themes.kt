@@ -1,4 +1,4 @@
-package com.nekokeys.keyboard
+package com.materialboard.mbui
 
 import android.content.Context
 import android.content.res.Configuration
@@ -191,8 +191,23 @@ fun dynamicScheme(ctx: Context, dark: Boolean): KbTheme? {
     } catch (e: Exception) { null }
 }
 
+/**
+ * The look settings a theme is built from. materialBoard's Prefs and materialVault's look settings both implement it,
+ * so this module does not depend on either app.
+ */
+interface ThemePrefs {
+    val ctx: Context
+    /** "dynamic" (wallpaper colors, Android 12+), a palette id from PALETTES, or "custom" (customSeed). */
+    val palette: String
+    /** 0 = follow the phone, 1 = always light, 2 = always dark. */
+    val darkMode: Int
+    /** Pure black surfaces in dark mode. */
+    val amoled: Boolean
+    val customSeed: Int
+}
+
 /** Is the keyboard / app dark right now? prefs.darkMode: 0 = follow the phone, 1 = light, 2 = dark. */
-fun isDark(p: Prefs): Boolean = when (p.darkMode) {
+fun isDark(p: ThemePrefs): Boolean = when (p.darkMode) {
     1 -> false
     2 -> true
     else -> (p.ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -201,7 +216,7 @@ fun isDark(p: Prefs): Boolean = when (p.darkMode) {
 fun paletteById(id: String): Palette? = PALETTES.firstOrNull { it.id == id }
 
 /** The active scheme from the settings. */
-fun themeOf(p: Prefs): KbTheme {
+fun themeOf(p: ThemePrefs): KbTheme {
     val dark = isDark(p)
     val t = when (val id = p.palette) {
         PALETTE_DYNAMIC -> dynamicScheme(p.ctx, dark) ?: PALETTES[0].let { if (dark) it.dark else it.light }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- supportsInlineSuggestions: chips in keyboards that ask for them (materialBoard, Gboard) on Android 11+. -->
+<autofill-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.materialvault.ui.MainActivity"
+    android:supportsInlineSuggestions="true" />

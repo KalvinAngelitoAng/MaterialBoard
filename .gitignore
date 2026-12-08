@@ -40,3 +40,6 @@ dist/
 .project
 .settings/
 update/
+# Signing (never commit)
+*.jks
+*.keystore

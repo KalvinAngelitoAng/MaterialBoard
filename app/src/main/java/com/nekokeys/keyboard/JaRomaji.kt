@@ -1,5 +1,7 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 /**
  * Romaji -> hiragana, the way Gboard / Google Japanese Input type it on a QWERTY keyboard:
  *  - "kyou" -> きょう, "shi"/"si" -> し, "tsu"/"tu" -> つ, "fu"/"hu" -> ふ, "ja"/"zya"/"jya" -> じゃ

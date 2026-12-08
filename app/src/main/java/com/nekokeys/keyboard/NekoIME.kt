@@ -1,5 +1,7 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
@@ -9,7 +11,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.annotation.TargetApi
 import android.inputmethodservice.InputMethodService
+import android.os.Bundle
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -28,6 +32,10 @@ import android.view.ViewOutlineProvider
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputContentInfo
+import android.view.inputmethod.InlineSuggestionsRequest
+import android.view.inputmethod.InlineSuggestionsResponse
+import android.widget.HorizontalScrollView
+import android.widget.inline.InlinePresentationSpec
 import android.view.inputmethod.InputMethodManager
 import android.util.Size
 import android.widget.FrameLayout
@@ -79,6 +87,15 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     private lateinit var cm: ClipboardManager
     private lateinit var sugg: SuggStrip
     private val toolBtns = ArrayList<IconView>()
+
+    // inline autofill chips (Android 11+): rendered by the system from the password manager's data; the keyboard only
+    // hosts the views and never sees the username or password (tapping a chip fills the field directly)
+    private lateinit var barContent: FrameLayout
+    private lateinit var inlineScroll: HorizontalScrollView
+    private lateinit var inlineRow: LinearLayout
+    private var inlineCount = 0
+    private var inlineHidden = false       // hidden by typing until the next response
+    private var inlineSeq = 0
 
     // clipboard pill: the newest copied text / image / screenshot, shown in the bar until used or expired
     private class PillData(val key: String, val time: Long, val text: String?, val uri: Uri?, val mime: String?,
@@ -283,12 +300,113 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
             addView(jaStrip, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
             addView(moreCell, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
         }
-        return FrameLayout(this).apply {
+        barContent = FrameLayout(this).apply {
             addView(toolbar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(suggRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(pillRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(jaRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
+        inlineRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), 0, dp(6), 0)
+        }
+        inlineScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            addView(inlineRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        return FrameLayout(this).apply {
+            addView(barContent, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(inlineScroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+    }
+
+    // ---------- inline autofill suggestions (Android 11+) ----------
+
+    /** Asks the autofill service for up to 3 chips styled like the suggestion pill (InlineUi builds the androidx v1 style). */
+    @TargetApi(30)
+    override fun onCreateInlineSuggestionsRequest(uiExtras: Bundle): InlineSuggestionsRequest? {
+        if (!prefs.inlineAutofill) return null
+        val t = themeOf(prefs)
+        val shape = resources.getIdentifier("mb_inline_chip", "drawable", packageName)
+        val style = try { InlineUi.styles(this, t, shape, plain = prefs.inlinePlain) } catch (e: Exception) { InlineUi.styles(this, t, 0, plain = true) }
+        val spec = InlinePresentationSpec.Builder(Size(dp(64), dp(36)), Size(dp(240), dp(36))).setStyle(style).build()
+        return InlineSuggestionsRequest.Builder(listOf(spec)).setMaxSuggestionCount(3).build()
+    }
+
+    /** Shows the chips in their own row in the bar; an empty response clears it. Returns true when chips are shown. */
+    @TargetApi(30)
+    override fun onInlineSuggestionsResponse(response: InlineSuggestionsResponse): Boolean {
+        if (!::inlineRow.isInitialized) return false
+        val list = response.inlineSuggestions
+        val mine = ++inlineSeq
+        inlineRow.removeAllViews()
+        inlineCount = 0
+        inlineHidden = false
+        if (list.isEmpty() || !prefs.inlineAutofill) { applyInline(); return false }
+        val slots = arrayOfNulls<View>(list.size)
+        var left = list.size
+        val size = Size(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        for ((i, s) in list.withIndex()) {
+            s.inflate(this, size, mainExecutor) { v ->
+                if (mine != inlineSeq || destroyed) return@inflate
+                slots[i] = v
+                if (--left == 0) {                       // add in the service's order once every chip is ready
+                    val shown = slots.filterNotNull()
+                    for (c in shown) inlineRow.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    inlineCount = shown.size
+                    applyInline()
+                    animateInline(shown)
+                }
+            }
+        }
+        return true
+    }
+
+    /** The chips take the bar while the login field is active; typing brings the word suggestions back. */
+    private fun applyInline() {
+        val show = inlineCount > 0 && !inlineHidden
+        val v = if (show) View.VISIBLE else View.GONE
+        if (inlineScroll.visibility != v) inlineScroll.visibility = v
+        val c = if (show) View.INVISIBLE else View.VISIBLE
+        if (barContent.visibility != c) barContent.visibility = c
+    }
+
+    private fun hideInlineForTyping() {
+        if (inlineCount > 0 && !inlineHidden) { inlineHidden = true; applyInline() }
+    }
+
+    private fun clearInline() {
+        if (!::inlineRow.isInitialized) return
+        inlineSeq++
+        inlineRow.removeAllViews()
+        inlineCount = 0
+        applyInline()
+    }
+
+    /** Same entrance as the Japanese candidates: each chip rises and fades in, one after another, on the "cand" spring. */
+    private fun animateInline(views: List<View>) {
+        if (Motion.level == Motion.OFF || views.isEmpty()) return
+        val k = Motion.k("cand"); val d = Motion.d("cand")
+        val settle = Motion.settleTime(k, d)
+        val start = System.nanoTime()
+        val rise = dp(BAR_DP) * 0.45f
+        val stagger = 0.028f
+        for (v in views) { v.alpha = 0f; v.translationY = rise }
+        val tick = object : Runnable {
+            override fun run() {
+                val t = (System.nanoTime() - start) / 1e9f
+                for ((i, v) in views.withIndex()) {
+                    val e = Motion.stepResponse(t - i * stagger, k, d)
+                    v.alpha = e.coerceIn(0f, 1f)
+                    v.translationY = (1f - e) * rise
+                }
+                if (t < settle + views.size * stagger && !destroyed) inlineRow.postOnAnimation(this)
+                else for (v in views) { v.alpha = 1f; v.translationY = 0f }
+            }
+        }
+        inlineRow.postOnAnimation(tick)
     }
 
     private fun buildSide(): LinearLayout {
@@ -440,6 +558,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        clearInline()
         if (!jc.isEmpty) {                       // keyboard closed while composing: keep the text as it is shown
             currentInputConnection?.finishComposingText()
             jc.clear(); jaSel = -1
@@ -578,6 +697,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     }
 
     override fun onChar(s: String) {
+        hideInlineForTyping()
         if (searching) emojiPanel.searchChar(s) else if (jaActive && jaChar(s)) return else typeText(s)
     }
 
@@ -638,6 +758,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
     }
 
     override fun onDelete() {
+        hideInlineForTyping()
         if (searching) { emojiPanel.searchBackspace(); return }
         if (jaActive && jaDelete()) return
         val ic = currentInputConnection ?: return

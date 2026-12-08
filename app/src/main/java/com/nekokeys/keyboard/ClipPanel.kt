@@ -1,5 +1,7 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Color

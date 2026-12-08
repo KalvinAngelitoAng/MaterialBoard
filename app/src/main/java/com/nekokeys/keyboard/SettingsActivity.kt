@@ -1,5 +1,7 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -721,6 +723,7 @@ class SettingsActivity : Activity() {
             "Tanpa izin internet. Android memblokir semua data keluar.",
             "Tanpa library pihak ketiga, analytics, atau backup cloud.",
             "Kolom password tidak pernah dipelajari.",
+            "Login dari materialVault diisi Android langsung, tidak lewat keyboard.",
             "Riwayat clipboard hanya di HP ini. Salinan bertanda sensitif dilewati.",
             "GIF hanya dari koleksimu sendiri, tidak ada pencarian online.")
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(8)); background = rounded(t.surfaceLow, 28f) }
@@ -747,6 +750,14 @@ class SettingsActivity : Activity() {
             add(switchRow("Belajar dari ketikan saya", "Kata baru dan pasangan kata, hanya di HP ini", { prefs.learning }) { prefs.learning = it })
             add(switchRow("Mode incognito", "Berhenti belajar sementara", { prefs.incognito }) { prefs.incognito = it })
         }.done()
+        if (Build.VERSION.SDK_INT >= 30) {
+            sectionLabel(col, "Isi otomatis")
+            Group(col).apply {
+                add(switchRow("Saran login di bar", "Chip dari pengelola password (mis. materialVault). Isinya diisi Android langsung, tidak pernah lewat keyboard",
+                    { prefs.inlineAutofill }, IconView.KEY) { prefs.inlineAutofill = it })
+                add(switchRow("Gaya chip bawaan sistem", "Pakai bila chip tampil aneh di HP ini", { prefs.inlinePlain }) { prefs.inlinePlain = it })
+            }.done()
+        }
         showStats()
         col.addView(stats, lp(top = dp(12)).apply { leftMargin = dp(16); rightMargin = dp(16) })
         col.addView(button("Hapus semua data belajar", 1) { Predictor.get(this).clearAll(); toast("Data belajar dihapus"); showStats() },

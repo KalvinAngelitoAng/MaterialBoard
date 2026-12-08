@@ -1,4 +1,5 @@
 
+import com.materialboard.mbui.*
 import com.nekokeys.keyboard.*
 import java.io.File
 fun dictOf7(path: String): Predictor.Dict {

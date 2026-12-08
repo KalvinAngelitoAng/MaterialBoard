@@ -1,4 +1,5 @@
 /** Emoji grid layout: every category starts on its own row under its own title (the "merged recents tab" bug). */
+import com.materialboard.mbui.*
 import com.nekokeys.keyboard.EmojiLines
 
 fun check(name: String, ok: Boolean) { println((if (ok) "PASS " else "FAIL ") + name); if (!ok) System.exit(1) }

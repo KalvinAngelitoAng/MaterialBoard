@@ -1,10 +1,16 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 import android.content.Context
+import com.materialboard.mbui.MotionPrefs
+import com.materialboard.mbui.PALETTE_CUSTOM
+import com.materialboard.mbui.PALETTE_DYNAMIC
+import com.materialboard.mbui.ThemePrefs
 
 /** All settings live in app-private SharedPreferences. Nothing leaves the device. */
-class Prefs(context: Context) {
-    val ctx: Context = context.applicationContext ?: context
+class Prefs(context: Context) : ThemePrefs, MotionPrefs {
+    override val ctx: Context = context.applicationContext ?: context
     private val sp = ctx.getSharedPreferences("nekokeys", Context.MODE_PRIVATE)
 
     private fun i(k: String, d: Int) = sp.getInt(k, d)
@@ -15,17 +21,17 @@ class Prefs(context: Context) {
 
     // ---------- look (materialBoard) ----------
     /** "dynamic" (wallpaper colors, Android 12+), a palette id from PALETTES, or "custom" (customSeed). */
-    var palette: String
+    override var palette: String
         get() = sp.getString("palette", null) ?: migratedPalette()
         set(v) = put("palette", v)
     /** 0 = follow the phone, 1 = always light, 2 = always dark. */
-    var darkMode: Int
+    override var darkMode: Int
         get() = i("darkMode", if (!sp.contains("palette") && sp.contains("theme")) migratedDark() else 0)
         set(v) = put("darkMode", v)
-    var amoled: Boolean // pure black surfaces in dark mode
+    override var amoled: Boolean // pure black surfaces in dark mode
         get() = b("amoled", sp.getInt("theme", -1) == 4)
         set(v) = put("amoled", v)
-    var customSeed: Int
+    override var customSeed: Int
         get() = i("customSeed", if (sp.contains("accent") && sp.getInt("accent", 0) != 0) sp.getInt("accent", 0) else 0xFF6A4CA8.toInt())
         set(v) = put("customSeed", v)
     /** 0 = Bulat (rounded keys), 1 = Kotak (squarer keys), 2 = Polos (letters without a key shape). */
@@ -42,15 +48,15 @@ class Prefs(context: Context) {
 
     // ---------- motion ----------
     /** 0 = full, 1 = calm (no bounce), 2 = off. */
-    var motionLevel: Int
+    override var motionLevel: Int
         get() = i("motionLevel", 0)
         set(v) = put("motionLevel", v)
-    fun motionSpeed(key: String) = i("mS_$key", 100)
-    fun motionBounce(key: String, def: Int) = i("mB_$key", def)
+    override fun motionSpeed(key: String) = i("mS_$key", 100)
+    override fun motionBounce(key: String, def: Int) = i("mB_$key", def)
     fun setMotion(key: String, speed: Int, bounce: Int) = sp.edit().putInt("mS_$key", speed).putInt("mB_$key", bounce).apply()
     fun resetMotion(key: String) = sp.edit().remove("mS_$key").remove("mB_$key").apply()
     /** Changes whenever a motion setting changes, so caches know when to reload. */
-    var motionStamp: Int
+    override var motionStamp: Int
         get() = i("motionStamp", 0)
         set(v) = put("motionStamp", v)
 
@@ -137,6 +143,14 @@ class Prefs(context: Context) {
     var glide: Boolean
         get() = b("glide", true)
         set(v) = put("glide", v)
+    /** Show login chips from the autofill service (materialVault, Google Password Manager, …) in the bar (Android 11+). */
+    var inlineAutofill: Boolean
+        get() = b("inlineAutofill", true)
+        set(v) = put("inlineAutofill", v)
+    /** Draw those chips in the system's default style instead of the keyboard's (if a phone renders ours badly). */
+    var inlinePlain: Boolean
+        get() = b("inlinePlain", false)
+        set(v) = put("inlinePlain", v)
     var skinTone: Int
         get() = i("skinTone", 0)
         set(v) = put("skinTone", v)
