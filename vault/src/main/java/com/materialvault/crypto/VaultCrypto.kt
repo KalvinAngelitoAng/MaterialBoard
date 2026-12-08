@@ -26,6 +26,7 @@ data class KdfParams(val id: Int, val m: Int, val t: Int, val p: Int) {
         /** Locked floor for anything the app creates (plan: m >= 32 MiB, t >= 2). */
         val MIN_ARGON = KdfParams(ARGON2ID, 32 * 1024, 2, 1)
         const val MIN_PBKDF2_ITER = 600_000
+        const val MAX_M = 256 * 1024
     }
 
     /** Fits the floor that new vaults and rehashes must meet. */
@@ -35,9 +36,12 @@ data class KdfParams(val id: Int, val m: Int, val t: Int, val p: Int) {
         else -> false
     }
 
-    /** Sane upper bounds, checked before running the KDF on values read from disk (a damaged header must not ask for 2 GiB). */
+    /**
+     * Sane upper bounds, checked before running the KDF on values read from disk: a damaged or hostile header must not
+     * ask for more memory than an Android app can get (256 MiB) or minutes of work.
+     */
     fun withinBounds(): Boolean = when (id) {
-        ARGON2ID -> m in 8..(1024 * 1024) && t in 1..64 && p in 1..16 && m >= 8 * p
+        ARGON2ID -> m in 8..MAX_M && t in 1..64 && p in 1..16 && m >= 8 * p
         PBKDF2 -> t in 1..50_000_000 && m == 0 && p == 0
         else -> false
     }
@@ -60,7 +64,7 @@ object VaultCrypto {
     fun deriveKey(password: ByteArray, salt: ByteArray, k: KdfParams): ByteArray {
         if (!k.withinBounds()) throw CryptoException()
         return when (k.id) {
-            KdfParams.ARGON2ID -> Argon2.id(password, salt, k.m, k.t, k.p, KEY_LEN)
+            KdfParams.ARGON2ID -> try { Argon2.id(password, salt, k.m, k.t, k.p, KEY_LEN) } catch (e: OutOfMemoryError) { throw CryptoException(e) }
             KdfParams.PBKDF2 -> pbkdf2Sha256(password, salt, k.t, KEY_LEN)
             else -> throw CryptoException()
         }
