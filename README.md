@@ -384,6 +384,6 @@ See `LICENSE` and `NOTICE.md` for licensing details.
 ---
 
 **Status:** 🔄 Beta Testing  
-**Last Updated:** October 2026
+**Last Updated:** December 2026
 
 Built with ❤️ in pure Kotlin
