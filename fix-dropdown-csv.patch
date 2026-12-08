@@ -1,0 +1,76 @@
+diff --git a/vault/src/main/java/com/materialvault/autofill/FillBuilder.kt b/vault/src/main/java/com/materialvault/autofill/FillBuilder.kt
+index 9b33e71..625ecb7 100644
+--- a/vault/src/main/java/com/materialvault/autofill/FillBuilder.kt
++++ b/vault/src/main/java/com/materialvault/autofill/FillBuilder.kt
+@@ -21,6 +21,8 @@ import android.widget.RemoteViews
+ import android.widget.inline.InlinePresentationSpec
+ import com.materialboard.mbui.Icons
+ import com.materialboard.mbui.InlineUi
++import com.materialboard.mbui.themeOf
++import com.materialvault.store.VaultPrefs
+ import com.materialvault.store.Entry
+ import com.materialvault.store.VaultStore
+ import com.materialvault.ui.AutofillActivity
+@@ -138,9 +140,21 @@ object FillBuilder {
+ 
+     // ---------------- presentations ----------------
+ 
+-    /** Drop-down row. android.R.layout.simple_list_item_1 is a single TextView, allowed in RemoteViews everywhere. */
+-    fun presentation(ctx: Context, text: String): RemoteViews =
+-        RemoteViews(ctx.packageName, android.R.layout.simple_list_item_1).apply { setTextViewText(android.R.id.text1, text) }
++    /**
++     * Drop-down row. android.R.layout.simple_list_item_1 is a single TextView, allowed in RemoteViews everywhere.
++     * Its colours must be set explicitly: otherwise the text takes the phone's dark-mode colour while the drop-down
++     * background stays light on some phones (Samsung), and the row looks empty. We paint it in materialVault's theme.
++     */
++    fun presentation(ctx: Context, text: String): RemoteViews {
++        val t = themeOf(VaultPrefs(ctx))
++        val pad = (16 * ctx.resources.displayMetrics.density).toInt()
++        return RemoteViews(ctx.packageName, android.R.layout.simple_list_item_1).apply {
++            setTextViewText(android.R.id.text1, text)
++            setTextColor(android.R.id.text1, t.onSurface)
++            setInt(android.R.id.text1, "setBackgroundColor", t.surfaceContainer)
++            setViewPadding(android.R.id.text1, pad, 0, pad, 0)
++        }
++    }
+ 
+     /** A keyboard chip, if the keyboard asked for inline suggestions and speaks the v1 format. */
+     private fun inline(ctx: Context, r: FillRequestInfo, index: Int, title: String, sub: String?, lock: Boolean = false, warn: Boolean = false): InlinePresentation? {
+diff --git a/vault/src/main/java/com/materialvault/ui/MainActivity.kt b/vault/src/main/java/com/materialvault/ui/MainActivity.kt
+index 78a4f5f..ed99d1b 100644
+--- a/vault/src/main/java/com/materialvault/ui/MainActivity.kt
++++ b/vault/src/main/java/com/materialvault/ui/MainActivity.kt
+@@ -903,20 +903,28 @@ class MainActivity : VaultActivity() {
+                 val text = try { contentResolver.openInputStream(uri)!!.use { it.readBytes() }.toString(Charsets.UTF_8) } catch (e: Exception) { null }
+                 if (text == null) { kit.toast("File tidak bisa dibaca"); return }
+                 val res = CsvImport.parse(text, store.doc.entries)
+-                if (res.entries.isEmpty()) { kit.toast("Tidak ada login yang bisa diimpor (${res.format})"); return }
++                if (res.entries.isEmpty()) {
++                    if (res.duplicates > 0) kit.confirm(this, "Semua sudah ada", "${res.duplicates} login di file ini sudah ada di brankas, jadi tidak ada yang perlu diimpor. " +
++                        "File CSV itu tidak terenkripsi. Hapus sekarang?", "Hapus file") { deleteCsv(uri) }
++                    else kit.toast("Tidak ada login di file ini (${res.format})")
++                    return
++                }
+                 kit.confirm(this, "Impor ${res.entries.size} login?", "Format: ${res.format}." + (if (res.duplicates > 0) " ${res.duplicates} duplikat dilewati." else "") +
+                     (if (res.skipped > 0) " ${res.skipped} baris bukan login dilewati." else ""), "Impor") {
+                     store.addAll(res.entries)
+-                    kit.confirm(this, "Hapus file CSV aslinya", "File CSV itu tidak terenkripsi: siapa pun yang membukanya bisa membaca semua password. Hapus sekarang?", "Hapus file") {
+-                        val ok = try { DocumentsContract.deleteDocument(contentResolver, uri) } catch (e: Exception) { false }
+-                        kit.toast(if (ok) "File CSV dihapus" else "Tidak bisa menghapus otomatis. Hapus manual dari aplikasi file.")
+-                    }
+                     show()
++                    kit.toast("${res.entries.size} login diimpor")
++                    kit.confirm(this, "Hapus file CSV aslinya", "File CSV itu tidak terenkripsi: siapa pun yang membukanya bisa membaca semua password. Hapus sekarang?", "Hapus file") { deleteCsv(uri) }
+                 }
+             }
+         }
+     }
+ 
++    private fun deleteCsv(uri: Uri) {
++        val ok = try { DocumentsContract.deleteDocument(contentResolver, uri) } catch (e: Exception) { false }
++        kit.toast(if (ok) "File CSV dihapus" else "Tidak bisa menghapus otomatis. Hapus manual dari aplikasi file.")
++    }
++
+     private fun importMvltDialog(bytes: ByteArray) {
+         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(kit.dp(24), kit.dp(24), kit.dp(24), kit.dp(16)) }
+         box.addView(kit.text("Impor brankas", 22f, 650, t.onSurface))

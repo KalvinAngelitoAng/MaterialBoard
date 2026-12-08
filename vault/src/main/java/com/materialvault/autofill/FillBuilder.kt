@@ -21,6 +21,8 @@ import android.widget.RemoteViews
 import android.widget.inline.InlinePresentationSpec
 import com.materialboard.mbui.Icons
 import com.materialboard.mbui.InlineUi
+import com.materialboard.mbui.themeOf
+import com.materialvault.store.VaultPrefs
 import com.materialvault.store.Entry
 import com.materialvault.store.VaultStore
 import com.materialvault.ui.AutofillActivity
@@ -138,9 +140,21 @@ object FillBuilder {
 
     // ---------------- presentations ----------------
 
-    /** Drop-down row. android.R.layout.simple_list_item_1 is a single TextView, allowed in RemoteViews everywhere. */
-    fun presentation(ctx: Context, text: String): RemoteViews =
-        RemoteViews(ctx.packageName, android.R.layout.simple_list_item_1).apply { setTextViewText(android.R.id.text1, text) }
+    /**
+     * Drop-down row. android.R.layout.simple_list_item_1 is a single TextView, allowed in RemoteViews everywhere.
+     * Its colours must be set explicitly: otherwise the text takes the phone's dark-mode colour while the drop-down
+     * background stays light on some phones (Samsung), and the row looks empty. We paint it in materialVault's theme.
+     */
+    fun presentation(ctx: Context, text: String): RemoteViews {
+        val t = themeOf(VaultPrefs(ctx))
+        val pad = (16 * ctx.resources.displayMetrics.density).toInt()
+        return RemoteViews(ctx.packageName, android.R.layout.simple_list_item_1).apply {
+            setTextViewText(android.R.id.text1, text)
+            setTextColor(android.R.id.text1, t.onSurface)
+            setInt(android.R.id.text1, "setBackgroundColor", t.surfaceContainer)
+            setViewPadding(android.R.id.text1, pad, 0, pad, 0)
+        }
+    }
 
     /** A keyboard chip, if the keyboard asked for inline suggestions and speaks the v1 format. */
     private fun inline(ctx: Context, r: FillRequestInfo, index: Int, title: String, sub: String?, lock: Boolean = false, warn: Boolean = false): InlinePresentation? {

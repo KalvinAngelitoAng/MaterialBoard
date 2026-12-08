@@ -903,18 +903,26 @@ class MainActivity : VaultActivity() {
                 val text = try { contentResolver.openInputStream(uri)!!.use { it.readBytes() }.toString(Charsets.UTF_8) } catch (e: Exception) { null }
                 if (text == null) { kit.toast("File tidak bisa dibaca"); return }
                 val res = CsvImport.parse(text, store.doc.entries)
-                if (res.entries.isEmpty()) { kit.toast("Tidak ada login yang bisa diimpor (${res.format})"); return }
+                if (res.entries.isEmpty()) {
+                    if (res.duplicates > 0) kit.confirm(this, "Semua sudah ada", "${res.duplicates} login di file ini sudah ada di brankas, jadi tidak ada yang perlu diimpor. " +
+                        "File CSV itu tidak terenkripsi. Hapus sekarang?", "Hapus file") { deleteCsv(uri) }
+                    else kit.toast("Tidak ada login di file ini (${res.format})")
+                    return
+                }
                 kit.confirm(this, "Impor ${res.entries.size} login?", "Format: ${res.format}." + (if (res.duplicates > 0) " ${res.duplicates} duplikat dilewati." else "") +
                     (if (res.skipped > 0) " ${res.skipped} baris bukan login dilewati." else ""), "Impor") {
                     store.addAll(res.entries)
-                    kit.confirm(this, "Hapus file CSV aslinya", "File CSV itu tidak terenkripsi: siapa pun yang membukanya bisa membaca semua password. Hapus sekarang?", "Hapus file") {
-                        val ok = try { DocumentsContract.deleteDocument(contentResolver, uri) } catch (e: Exception) { false }
-                        kit.toast(if (ok) "File CSV dihapus" else "Tidak bisa menghapus otomatis. Hapus manual dari aplikasi file.")
-                    }
                     show()
+                    kit.toast("${res.entries.size} login diimpor")
+                    kit.confirm(this, "Hapus file CSV aslinya", "File CSV itu tidak terenkripsi: siapa pun yang membukanya bisa membaca semua password. Hapus sekarang?", "Hapus file") { deleteCsv(uri) }
                 }
             }
         }
+    }
+
+    private fun deleteCsv(uri: Uri) {
+        val ok = try { DocumentsContract.deleteDocument(contentResolver, uri) } catch (e: Exception) { false }
+        kit.toast(if (ok) "File CSV dihapus" else "Tidak bisa menghapus otomatis. Hapus manual dari aplikasi file.")
     }
 
     private fun importMvltDialog(bytes: ByteArray) {
