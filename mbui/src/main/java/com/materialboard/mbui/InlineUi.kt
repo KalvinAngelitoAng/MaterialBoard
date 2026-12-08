@@ -23,6 +23,7 @@ import android.util.TypedValue
  * If a phone renders our style badly, [styles] with plain = true returns a valid v1 style with no sub-styles, which
  * the renderer draws in its own default look.
  */
+@android.annotation.TargetApi(30)
 object InlineUi {
     const val VERSION_V1 = "androidx.autofill.inline.ui.version:v1"
     private const val KEY_VERSIONS = "androidx.autofill.inline.ui.version:key"

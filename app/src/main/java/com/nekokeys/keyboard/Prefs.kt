@@ -143,6 +143,14 @@ class Prefs(context: Context) : ThemePrefs, MotionPrefs {
     var glide: Boolean
         get() = b("glide", true)
         set(v) = put("glide", v)
+    /** Show login chips from the autofill service (materialVault, Google Password Manager, …) in the bar (Android 11+). */
+    var inlineAutofill: Boolean
+        get() = b("inlineAutofill", true)
+        set(v) = put("inlineAutofill", v)
+    /** Draw those chips in the system's default style instead of the keyboard's (if a phone renders ours badly). */
+    var inlinePlain: Boolean
+        get() = b("inlinePlain", false)
+        set(v) = put("inlinePlain", v)
     var skinTone: Int
         get() = i("skinTone", 0)
         set(v) = put("skinTone", v)

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Background of inline autofill chips. White so InlineUi can tint it with the active palette (Icon.setTint);
+     looked up by name in NekoIME.onCreateInlineSuggestionsRequest and loaded by the system's chip renderer. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="18dp" />
+</shape>
