@@ -1,5 +1,7 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 enum class Kind { CHAR, SHIFT, DELETE, SPACE, ENTER, MODE, EMOJI, SPACER }
 
 object Page { const val LETTERS = 0; const val SYM1 = 1; const val SYM2 = 2; const val NUMPAD = 3 }

@@ -1,5 +1,7 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle

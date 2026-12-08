@@ -104,7 +104,7 @@ Kamus Jepang juga hanya dibaca dari dalam APK (disalin sekali ke penyimpanan pri
 
 # Huruf
 
-`app/src/main/assets/fonts/mb_sans.ttf` adalah **Google Sans Flex** (Copyright 2015 The Google Sans Flex Authors,
+`mbui/src/main/assets/fonts/mb_sans.ttf` adalah **Google Sans Flex** (Copyright 2015 The Google Sans Flex Authors,
 https://github.com/googlefonts/googlesans-flex), dilisensikan **SIL Open Font License 1.1** (teks lengkap di
 `tools/OFL-GoogleSansFlex.txt`). File ini dipangkas ke huruf Latin dan dua sumbu (berat dan kebulatan) oleh
 `tools/build_font.py`. Lisensi ini tidak memiliki Reserved Font Name. "Google Sans Flex" adalah merek dagang Google LLC;

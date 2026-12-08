@@ -1,5 +1,7 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.res.ColorStateList

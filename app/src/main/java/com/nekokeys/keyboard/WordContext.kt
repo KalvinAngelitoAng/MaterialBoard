@@ -1,5 +1,7 @@
 package com.nekokeys.keyboard
 
+import com.materialboard.mbui.*
+
 /**
  * The words before the one being typed, for the language model. Pure Kotlin (no Android) so it can be tested.
  * [words] = the last 8 finished words, oldest first (lowercase); [start] = the first of them begins a sentence.

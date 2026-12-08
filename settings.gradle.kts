@@ -5,3 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "NekoKeys"
 include(":app")
+include(":mbui")

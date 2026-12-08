@@ -1,4 +1,4 @@
-package com.nekokeys.keyboard
+package com.materialboard.mbui
 
 import kotlin.math.abs
 import kotlin.math.cos
@@ -16,6 +16,16 @@ import kotlin.math.sqrt
  *   bounce (0..85 %):   damping ratio = 1 - bounce (0 % = no overshoot at all)
  * plus a global level: full, calm (no overshoot anywhere) or off (values jump to the end).
  */
+/** The motion settings [Motion.load] reads (implemented by each app's settings). */
+interface MotionPrefs {
+    /** 0 = full, 1 = calm (no bounce), 2 = off. */
+    val motionLevel: Int
+    /** Changes whenever a motion setting changes, so caches know when to reload. */
+    val motionStamp: Int
+    fun motionSpeed(key: String): Int
+    fun motionBounce(key: String, def: Int): Int
+}
+
 object Motion {
     class Spec(val key: String, val label: String, val k: Float, val z: Float) {
         val defaultBounce get() = Math.round((1f - z) * 100f)
@@ -42,7 +52,7 @@ object Motion {
     private var stamp = Int.MIN_VALUE
 
     /** Re-reads the motion settings when they changed (cheap to call often). */
-    fun load(p: Prefs) {
+    fun load(p: MotionPrefs) {
         val s = p.motionStamp
         if (s == stamp && kCache.isNotEmpty()) { level = p.motionLevel.coerceIn(0, 2); return }
         stamp = s

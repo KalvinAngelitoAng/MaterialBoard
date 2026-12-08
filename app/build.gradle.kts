@@ -29,5 +29,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
-// Zero third-party dependencies on purpose: nothing that could phone home.
-dependencies { }
+// Zero third-party dependencies on purpose: nothing that could phone home. :mbui is our own shared UI module.
+dependencies {
+    implementation(project(":mbui"))
+}

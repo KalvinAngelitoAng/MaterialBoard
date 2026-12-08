@@ -1,4 +1,4 @@
-package com.nekokeys.keyboard
+package com.materialboard.mbui
 
 import android.graphics.Canvas
 import android.graphics.Paint
