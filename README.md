@@ -4,6 +4,14 @@
 
 A lightweight, privacy-focused keyboard application for Android built entirely in Kotlin without external dependencies or network permissions.
 
+## materialVault (new module)
+
+The repo now has three Gradle modules: `:app` (materialBoard, `com.nekokeys.keyboard`, unchanged id), `:vault`
+(materialVault, an offline password manager, `com.materialvault`) and `:mbui` (the shared Material 3 Expressive kit:
+colors, springs, widgets, font, icons, inline-chip format). materialVault fills logins through the Android Autofill
+Framework; on Android 11+ matching logins appear as chips in materialBoard's suggestion bar, and the keyboard never
+receives the username or password. See [vault/README.md](vault/README.md) and [vault/SECURITY.md](vault/SECURITY.md).
+
 ## Overview
 
 materialBoard is a high-performance custom Input Method Editor (IME) designed as a complete replacement for stock keyboard solutions. The application prioritizes user privacy, memory efficiency, and advanced text input capabilities while maintaining a zero-dependency architecture.

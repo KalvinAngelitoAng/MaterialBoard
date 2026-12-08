@@ -109,3 +109,18 @@ https://github.com/googlefonts/googlesans-flex), dilisensikan **SIL Open Font Li
 `tools/OFL-GoogleSansFlex.txt`). File ini dipangkas ke huruf Latin dan dua sumbu (berat dan kebulatan) oleh
 `tools/build_font.py`. Lisensi ini tidak memiliki Reserved Font Name. "Google Sans Flex" adalah merek dagang Google LLC;
 materialBoard tidak berafiliasi dengan Google.
+
+
+# materialVault
+
+- `vault/src/main/assets/psl.txt` adalah **Public Suffix List** (https://publicsuffix.org/), © kontributor Mozilla,
+  dilisensikan **Mozilla Public License 2.0**. Diubah ke ASCII oleh `tools/vault/build_autofill_data.py`; sumber asli
+  ada di `tools/vault/src/psl.dat`.
+- `vault/src/main/assets/wordlist.txt` (4.096 kata) disusun oleh `tools/vault/build_wordlist.py` dari `words_id.txt`
+  di atas, sehingga ikut berlisensi **CC BY-SA 4.0** (FrequencyWords / OpenSubtitles).
+- `vault/.../autofill/BrowserList.kt` memuat sidik jari sertifikat rilis browser dari daftar aplikasi istimewa Google
+  untuk Credential Manager (salinan di `tools/vault/src/privileged_browsers.json`, diambil dari repo Bitwarden Android).
+  Isinya fakta teknis (nama paket dan hash sertifikat).
+- `mbui/.../InlineUi.kt` menulis ulang format slice dan bundle gaya dari `androidx.autofill` 1.1
+  (Apache License 2.0) agar materialBoard dan materialVault tetap tanpa dependensi; tidak ada kode AndroidX yang
+  disalin ke APK.

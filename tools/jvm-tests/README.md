@@ -2,8 +2,12 @@
 Menguji tata letak, autocorrect, glide typing, kamus, penyimpanan clipboard dan data belajar memakai
 Context palsu. Butuh `kotlinc` 1.9.x dan `android.jar` (API 34).
 
-    kotlinc -no-stdlib -cp android.jar:kotlin-stdlib.jar -d out $(find app/src/main/java -name '*.kt')
-    kotlinc -no-stdlib -cp out:android.jar:kotlin-stdlib.jar -d testout tools/jvm-tests/Test.kt tools/jvm-tests/Test2.kt tools/jvm-tests/Test7.kt tools/jvm-tests/Test8.kt tools/jvm-tests/Test10.kt
+Komponen desain ada di modul `:mbui` sejak materialVault, jadi kompilasi itu dulu dan taruh di class path
+(`out` di perintah-perintah di bawah berarti `out:mbuiout`):
+
+    kotlinc -no-stdlib -cp android.jar:kotlin-stdlib.jar -d mbuiout $(find mbui/src/main/java -name '*.kt')
+    kotlinc -no-stdlib -cp mbuiout:android.jar:kotlin-stdlib.jar -d out $(find app/src/main/java -name '*.kt')
+    kotlinc -no-stdlib -cp out:mbuiout:android.jar:kotlin-stdlib.jar -d testout tools/jvm-tests/Test.kt tools/jvm-tests/Test2.kt tools/jvm-tests/Test7.kt tools/jvm-tests/Test8.kt tools/jvm-tests/Test10.kt
     java -cp testout:out:android.jar:kotlin-stdlib.jar TestKt     # layout, autocorrect, glide
     java -cp testout:out:android.jar:kotlin-stdlib.jar Test2Kt    # clipboard + data belajar
     java -cp testout:out:android.jar:kotlin-stdlib.jar Test7Kt    # kamus: ukuran, memori, isi
@@ -57,3 +61,23 @@ tujuan, kecepatan 200 % kira-kira dua kali lebih cepat, gerak sama di 30 dan 120
 buka blokir, tambah kata manual, dan data tetap tersimpan setelah dimuat ulang:
 
     kotlinc -no-stdlib -cp out:android.jar:kotlin-stdlib.jar -d testout19 tools/jvm-tests/Test19.kt && java -cp testout19:out:android.jar:kotlin-stdlib.jar Test19Kt
+
+## materialVault (Test20–Test27)
+
+Satu perintah mengompilasi `:mbui` dan seluruh `:vault`, lalu menjalankan semua tes vault (sekitar 2 menit):
+
+    sh tools/jvm-tests/run_vault_tests.sh android.jar kotlin-stdlib.jar
+
+| Tes | Yang dibuktikan |
+| --- | --- |
+| Test20 | BLAKE2b (RFC 7693) dan Argon2d/i/id (RFC 9106 bagian 5) + 325 vektor dari implementasi referensi C (`tools/vault/testdata/crosscheck.tsv`, dibuat `tools/vault/make_vectors.py`); lantai dan batas parameter KDF; kalibrasi |
+| Test21 | AES-256-GCM: vektor uji GCM 13–16 dan OpenSSL; setiap bit yang dibalik ditolak; wrap/unwrap VK; PBKDF2 (RFC 7914 + hashlib); 100.000 nonce tanpa ulang; kode pemulihan |
+| Test22 | Format `.mvlt`: round-trip, setiap bit header/badan dibalik = gagal, password salah = file rusak, tulis atomik, riwayat 5 password, ganti password tanpa ganti VK, kunci pemulihan, biometrik, impor/ekspor (gabung/ganti), kunci otomatis, jeda percobaan, JSON |
+| Test23 | Fixture v1 yang dibekukan (`tools/vault/testdata/v1_sample.mvlt`) tetap terbaca; rehash otomatis; vault PBKDF2; pembaca Python independen (`tools/vault/mvlt_inspect.py`) mendekripsi file buatan Kotlin |
+| Test24 | `FieldParser` pada 20 fixture layar login (`tools/vault/testdata/login_screens.json`) |
+| Test25 | Public Suffix List dan `Matcher`: `login.bank.co.id` cocok dengan `bank.co.id`, `bank.co.id.evil.com` tidak; sertifikat berbeda ditolak; `webDomain` hanya dari browser yang dikunci |
+| Test26 | Pembuat password: chi-square seragam, panjang dan set karakter, passphrase; meteran kekuatan |
+| Test27 | Impor CSV Google Password Manager / Chrome, Bitwarden, Firefox, duplikat, CSV rusak |
+
+Test23 memanggil `python3` dengan `argon2-cffi` dan `cryptography` bila tersedia (`pip install argon2-cffi cryptography`);
+tanpa itu bagian silang-cek Python dilewati dengan keterangan SKIP.

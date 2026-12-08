@@ -86,6 +86,8 @@ class MainActivity : VaultActivity() {
 
     override fun onLockChanged(open: Boolean) {
         if (!open && store.exists()) { recoveryCode = null; goRoot() }
+        // opened elsewhere (autofill or save sheet) while this screen showed the lock: move on
+        else if (open && stack.lastOrNull() == UNLOCK) { unlockedAt = System.currentTimeMillis(); goRoot() }
     }
 
     @Deprecated("Deprecated in Java")
