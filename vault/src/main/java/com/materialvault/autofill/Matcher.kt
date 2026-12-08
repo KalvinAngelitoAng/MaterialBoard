@@ -65,7 +65,10 @@ object Matcher {
         val domain = t.trustedDomain
         if (domain != null) {
             val m = entries.filter { e -> e.urls.any { u -> hostOf(u)?.let { sameSite(psl, it, domain) } == true } }
-            return Result(order(m), emptyList(), emptyList(), false)
+            // the exact host first (sion.x.ac.id on sion.x.ac.id), then the rest of the same site
+            fun exact(e: Entry) = e.urls.any { u -> hostOf(u)?.removePrefix("www.") == domain.removePrefix("www.") }
+            val ranked = m.sortedWith(compareByDescending<Entry> { exact(it) }.thenByDescending { it.lastUsedAt }.thenBy { it.display.lowercase() })
+            return Result(ranked, emptyList(), emptyList(), false)
         }
         val matches = ArrayList<Entry>(); val unpinned = ArrayList<Entry>(); val bad = ArrayList<Entry>()
         for (e in entries) {
@@ -93,6 +96,19 @@ object Matcher {
     fun linkSite(psl: PublicSuffix, e: Entry, domain: String): Entry {
         if (e.urls.any { u -> hostOf(u)?.let { sameSite(psl, it, domain) } == true }) return e
         return e.copy(urls = e.urls + domain)
+    }
+
+    /**
+     * A short name for a keyboard chip (they are at most ~240 dp wide): a title that is just a hostname shrinks to the
+     * part before the site name ("elearning.stikom-bali.ac.id" -> "elearning", "www.tokopedia.com" -> "tokopedia").
+     */
+    fun chipTitle(psl: PublicSuffix, e: Entry): String {
+        val d = e.display
+        if (d.contains(' ') || !d.contains('.')) return d
+        val host = hostOf(d) ?: return d
+        val site = psl.registrable(host) ?: return d
+        val sub = host.removeSuffix(site).trimEnd('.').removePrefix("www").trimStart('.')
+        return if (sub.isNotEmpty()) sub else site.substringBefore('.')
     }
 
     /** "u***i" style for showing a username on a locked or untrusted surface. */

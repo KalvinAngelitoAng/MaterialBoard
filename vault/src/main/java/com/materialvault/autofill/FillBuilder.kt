@@ -104,7 +104,7 @@ object FillBuilder {
         r.usernameId?.let { if (e.username.isNotEmpty()) b.setValue(it, AutofillValue.forText(e.username)) }
         r.passwordId?.let { b.setValue(it, AutofillValue.forText(e.password)) }
         if (r.usernameId != null && e.username.isEmpty() && r.passwordId == null) b.setValue(r.usernameId!!, AutofillValue.forText(""))
-        inline(ctx, r, index, e.display, sub)?.let { b.setInlinePresentation(it) }
+        inline(ctx, r, index, Matcher.chipTitle(Psl.get(ctx), e), sub)?.let { b.setInlinePresentation(it) }
         return b.build()
     }
 

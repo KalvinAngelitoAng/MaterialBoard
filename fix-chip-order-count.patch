@@ -1,0 +1,104 @@
+diff --git a/app/src/main/java/com/nekokeys/keyboard/NekoIME.kt b/app/src/main/java/com/nekokeys/keyboard/NekoIME.kt
+index 8b7f078..100128b 100644
+--- a/app/src/main/java/com/nekokeys/keyboard/NekoIME.kt
++++ b/app/src/main/java/com/nekokeys/keyboard/NekoIME.kt
+@@ -324,7 +324,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
+ 
+     // ---------- inline autofill suggestions (Android 11+) ----------
+ 
+-    /** Asks the autofill service for up to 3 chips styled like the suggestion pill (InlineUi builds the androidx v1 style). */
++    /** Asks the autofill service for up to 8 chips (the row scrolls sideways), styled like the suggestion pill (InlineUi). */
+     @TargetApi(30)
+     override fun onCreateInlineSuggestionsRequest(uiExtras: Bundle): InlineSuggestionsRequest? {
+         if (!prefs.inlineAutofill) return null
+@@ -332,7 +332,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
+         val shape = resources.getIdentifier("mb_inline_chip", "drawable", packageName)
+         val style = try { InlineUi.styles(this, t, shape, plain = prefs.inlinePlain) } catch (e: Exception) { InlineUi.styles(this, t, 0, plain = true) }
+         val spec = InlinePresentationSpec.Builder(Size(dp(64), dp(36)), Size(dp(240), dp(36))).setStyle(style).build()
+-        return InlineSuggestionsRequest.Builder(listOf(spec)).setMaxSuggestionCount(3).build()
++        return InlineSuggestionsRequest.Builder(listOf(spec)).setMaxSuggestionCount(8).build()
+     }
+ 
+     /** Shows the chips in their own row in the bar; an empty response clears it. Returns true when chips are shown. */
+diff --git a/tools/jvm-tests/Test25.kt b/tools/jvm-tests/Test25.kt
+index 00aeb74..32088bb 100644
+--- a/tools/jvm-tests/Test25.kt
++++ b/tools/jvm-tests/Test25.kt
+@@ -66,7 +66,7 @@ fun main() {
+     val r5 = find(chrome.pkg, chrome.certs, "bank.co.id.evil.com")
+     check("Chrome on bank.co.id.evil.com offers nothing", r5.matches.isEmpty())
+     val r6 = find(chrome.pkg, chrome.certs, "accounts.google.com")
+-    check("subdomains of one site match, most recently used first", r6.matches.map { it.id } == listOf("gmail2", "gmail"))
++    check("subdomains of one site match; the exact host comes before a more recently used sibling", r6.matches.map { it.id } == listOf("gmail", "gmail2"))
+     val r7 = find("com.evil.app", setOf(certFake), "accounts.google.com")
+     check("an ordinary app claiming a webDomain is not believed", r7.matches.isEmpty() && r7.domainIgnored)
+     val r8 = find("com.android.chrome", setOf(certFake), "accounts.google.com")
+@@ -74,6 +74,19 @@ fun main() {
+     check("all plan browsers are pinned", listOf("com.android.chrome", "org.mozilla.firefox", "com.sec.android.app.sbrowser", "com.microsoft.emmx", "com.brave.browser")
+         .all { p -> BrowserList.ALL.any { it.pkg == p && it.certs.all { c -> c.length == 64 } } })
+ 
++    // ---- the exact host comes first among same-site matches
++    val sion = listOf(
++        Entry(id = "el", title = "elearning", urls = listOf("elearning.stikom-bali.ac.id"), lastUsedAt = 50),
++        Entry(id = "siap", title = "siap", urls = listOf("siap.stikom-bali.ac.id"), lastUsedAt = 40),
++        Entry(id = "sion", title = "sion", urls = listOf("https://sion.stikom-bali.ac.id/login")))
++    val rs = Matcher.find(psl, sion, Matcher.Target(chrome.pkg, chrome.certs, "sion.stikom-bali.ac.id"))
++    check("exact host first, then the rest of the site by recent use", rs.matches.map { it.id } == listOf("sion", "el", "siap"), rs.matches.map { it.id }.toString())
++
++    // ---- short chip titles
++    check("chip title shortens a hostname title", Matcher.chipTitle(psl, Entry(title = "elearning.stikom-bali.ac.id")) == "elearning" &&
++        Matcher.chipTitle(psl, Entry(title = "www.tokopedia.com")) == "tokopedia" && Matcher.chipTitle(psl, Entry(title = "BCA mobile")) == "BCA mobile" &&
++        Matcher.chipTitle(psl, Entry(urls = listOf("accounts.google.com"))) == "accounts", )
++
+     // ---- linking helpers
+     val linked = Matcher.link(entries[4], "com.shopee.id", certFake.uppercase())
+     check("link pins a certificate (lower-case)", linked.apps.single().certSha256 == certFake)
+diff --git a/vault/src/main/java/com/materialvault/autofill/FillBuilder.kt b/vault/src/main/java/com/materialvault/autofill/FillBuilder.kt
+index 625ecb7..bb355b6 100644
+--- a/vault/src/main/java/com/materialvault/autofill/FillBuilder.kt
++++ b/vault/src/main/java/com/materialvault/autofill/FillBuilder.kt
+@@ -104,7 +104,7 @@ object FillBuilder {
+         r.usernameId?.let { if (e.username.isNotEmpty()) b.setValue(it, AutofillValue.forText(e.username)) }
+         r.passwordId?.let { b.setValue(it, AutofillValue.forText(e.password)) }
+         if (r.usernameId != null && e.username.isEmpty() && r.passwordId == null) b.setValue(r.usernameId!!, AutofillValue.forText(""))
+-        inline(ctx, r, index, e.display, sub)?.let { b.setInlinePresentation(it) }
++        inline(ctx, r, index, Matcher.chipTitle(Psl.get(ctx), e), sub)?.let { b.setInlinePresentation(it) }
+         return b.build()
+     }
+ 
+diff --git a/vault/src/main/java/com/materialvault/autofill/Matcher.kt b/vault/src/main/java/com/materialvault/autofill/Matcher.kt
+index 1c39c9f..0102c78 100644
+--- a/vault/src/main/java/com/materialvault/autofill/Matcher.kt
++++ b/vault/src/main/java/com/materialvault/autofill/Matcher.kt
+@@ -65,7 +65,10 @@ object Matcher {
+         val domain = t.trustedDomain
+         if (domain != null) {
+             val m = entries.filter { e -> e.urls.any { u -> hostOf(u)?.let { sameSite(psl, it, domain) } == true } }
+-            return Result(order(m), emptyList(), emptyList(), false)
++            // the exact host first (sion.x.ac.id on sion.x.ac.id), then the rest of the same site
++            fun exact(e: Entry) = e.urls.any { u -> hostOf(u)?.removePrefix("www.") == domain.removePrefix("www.") }
++            val ranked = m.sortedWith(compareByDescending<Entry> { exact(it) }.thenByDescending { it.lastUsedAt }.thenBy { it.display.lowercase() })
++            return Result(ranked, emptyList(), emptyList(), false)
+         }
+         val matches = ArrayList<Entry>(); val unpinned = ArrayList<Entry>(); val bad = ArrayList<Entry>()
+         for (e in entries) {
+@@ -95,6 +98,19 @@ object Matcher {
+         return e.copy(urls = e.urls + domain)
+     }
+ 
++    /**
++     * A short name for a keyboard chip (they are at most ~240 dp wide): a title that is just a hostname shrinks to the
++     * part before the site name ("elearning.stikom-bali.ac.id" -> "elearning", "www.tokopedia.com" -> "tokopedia").
++     */
++    fun chipTitle(psl: PublicSuffix, e: Entry): String {
++        val d = e.display
++        if (d.contains(' ') || !d.contains('.')) return d
++        val host = hostOf(d) ?: return d
++        val site = psl.registrable(host) ?: return d
++        val sub = host.removeSuffix(site).trimEnd('.').removePrefix("www").trimStart('.')
++        return if (sub.isNotEmpty()) sub else site.substringBefore('.')
++    }
++
+     /** "u***i" style for showing a username on a locked or untrusted surface. */
+     fun mask(s: String): String = when {
+         s.isEmpty() -> ""

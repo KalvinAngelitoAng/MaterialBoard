@@ -66,13 +66,26 @@ fun main() {
     val r5 = find(chrome.pkg, chrome.certs, "bank.co.id.evil.com")
     check("Chrome on bank.co.id.evil.com offers nothing", r5.matches.isEmpty())
     val r6 = find(chrome.pkg, chrome.certs, "accounts.google.com")
-    check("subdomains of one site match, most recently used first", r6.matches.map { it.id } == listOf("gmail2", "gmail"))
+    check("subdomains of one site match; the exact host comes before a more recently used sibling", r6.matches.map { it.id } == listOf("gmail", "gmail2"))
     val r7 = find("com.evil.app", setOf(certFake), "accounts.google.com")
     check("an ordinary app claiming a webDomain is not believed", r7.matches.isEmpty() && r7.domainIgnored)
     val r8 = find("com.android.chrome", setOf(certFake), "accounts.google.com")
     check("a fake 'com.android.chrome' with another key is not a browser", r8.matches.isEmpty() && r8.domainIgnored)
     check("all plan browsers are pinned", listOf("com.android.chrome", "org.mozilla.firefox", "com.sec.android.app.sbrowser", "com.microsoft.emmx", "com.brave.browser")
         .all { p -> BrowserList.ALL.any { it.pkg == p && it.certs.all { c -> c.length == 64 } } })
+
+    // ---- the exact host comes first among same-site matches
+    val sion = listOf(
+        Entry(id = "el", title = "elearning", urls = listOf("elearning.stikom-bali.ac.id"), lastUsedAt = 50),
+        Entry(id = "siap", title = "siap", urls = listOf("siap.stikom-bali.ac.id"), lastUsedAt = 40),
+        Entry(id = "sion", title = "sion", urls = listOf("https://sion.stikom-bali.ac.id/login")))
+    val rs = Matcher.find(psl, sion, Matcher.Target(chrome.pkg, chrome.certs, "sion.stikom-bali.ac.id"))
+    check("exact host first, then the rest of the site by recent use", rs.matches.map { it.id } == listOf("sion", "el", "siap"), rs.matches.map { it.id }.toString())
+
+    // ---- short chip titles
+    check("chip title shortens a hostname title", Matcher.chipTitle(psl, Entry(title = "elearning.stikom-bali.ac.id")) == "elearning" &&
+        Matcher.chipTitle(psl, Entry(title = "www.tokopedia.com")) == "tokopedia" && Matcher.chipTitle(psl, Entry(title = "BCA mobile")) == "BCA mobile" &&
+        Matcher.chipTitle(psl, Entry(urls = listOf("accounts.google.com"))) == "accounts", )
 
     // ---- linking helpers
     val linked = Matcher.link(entries[4], "com.shopee.id", certFake.uppercase())

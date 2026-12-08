@@ -324,7 +324,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
 
     // ---------- inline autofill suggestions (Android 11+) ----------
 
-    /** Asks the autofill service for up to 3 chips styled like the suggestion pill (InlineUi builds the androidx v1 style). */
+    /** Asks the autofill service for up to 8 chips (the row scrolls sideways), styled like the suggestion pill (InlineUi). */
     @TargetApi(30)
     override fun onCreateInlineSuggestionsRequest(uiExtras: Bundle): InlineSuggestionsRequest? {
         if (!prefs.inlineAutofill) return null
@@ -332,7 +332,7 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         val shape = resources.getIdentifier("mb_inline_chip", "drawable", packageName)
         val style = try { InlineUi.styles(this, t, shape, plain = prefs.inlinePlain) } catch (e: Exception) { InlineUi.styles(this, t, 0, plain = true) }
         val spec = InlinePresentationSpec.Builder(Size(dp(64), dp(36)), Size(dp(240), dp(36))).setStyle(style).build()
-        return InlineSuggestionsRequest.Builder(listOf(spec)).setMaxSuggestionCount(3).build()
+        return InlineSuggestionsRequest.Builder(listOf(spec)).setMaxSuggestionCount(8).build()
     }
 
     /** Shows the chips in their own row in the bar; an empty response clears it. Returns true when chips are shown. */
