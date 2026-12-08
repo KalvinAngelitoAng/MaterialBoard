@@ -81,6 +81,9 @@ object PendingSaves {
 
     @Synchronized fun take(token: String?): PendingSave? = token?.let { map.remove(it) }?.takeIf { System.currentTimeMillis() - it.at <= 5 * 60_000 }
 
+    /** Drops every waiting login (called when the vault locks: nothing secret stays in memory after a lock). */
+    @Synchronized fun clear() = map.clear()
+
     /** Read without removing (the save sheet may be recreated on rotation); [take] when it closes. */
     @Synchronized fun peek(token: String?): PendingSave? = token?.let { map[it] }?.takeIf { System.currentTimeMillis() - it.at <= 5 * 60_000 }
 }

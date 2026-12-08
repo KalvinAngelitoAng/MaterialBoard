@@ -46,7 +46,8 @@ object VaultSession {
         storeRef = s
         s.addListener { open ->
             main.removeCallbacks(tick)
-            if (open) main.postDelayed(tick, 10_000) else Clip.clearIfOurs(app)
+            if (open) main.postDelayed(tick, 10_000)
+            else { Clip.clearIfOurs(app); com.materialvault.autofill.PendingSaves.clear() }
         }
         app.registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) { if (prefs.lockOnScreenOff) s.lock() }

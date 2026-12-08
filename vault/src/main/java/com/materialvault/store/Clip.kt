@@ -21,7 +21,9 @@ object Clip {
     @Volatile private var ourStamp = 0L
 
     fun copy(ctx: Context, text: String, sensitive: Boolean, clearAfterSeconds: Int) {
-        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        // the timer keeps the application, not the screen that copied: a closed screen can be freed at once
+        val app = ctx.applicationContext ?: ctx
+        val cm = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText(LABEL, text)
         if (sensitive) {
             clip.description.extras = PersistableBundle().apply {
@@ -33,7 +35,7 @@ object Clip {
         ourStamp = clip.description.timestamp.takeIf { Build.VERSION.SDK_INT >= 26 } ?: System.currentTimeMillis()
         pending?.let { main.removeCallbacks(it) }
         if (sensitive && clearAfterSeconds > 0) {
-            val r = Runnable { clearIfOurs(ctx) }
+            val r = Runnable { clearIfOurs(app) }
             pending = r
             main.postDelayed(r, clearAfterSeconds * 1000L)
         }

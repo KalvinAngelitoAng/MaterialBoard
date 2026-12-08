@@ -1,0 +1,75 @@
+diff --git a/vault/src/main/java/com/materialvault/VaultApp.kt b/vault/src/main/java/com/materialvault/VaultApp.kt
+index 3947543..d2ca7e8 100644
+--- a/vault/src/main/java/com/materialvault/VaultApp.kt
++++ b/vault/src/main/java/com/materialvault/VaultApp.kt
+@@ -1,6 +1,7 @@
+ package com.materialvault
+ 
+ import android.app.Application
++import com.materialvault.autofill.Psl
+ import com.materialvault.store.VaultSession
+ 
+ /** Sets up the process-wide vault session (auto-lock, screen-off lock) before any activity or the autofill service runs. */
+@@ -8,5 +9,10 @@ class VaultApp : Application() {
+     override fun onCreate() {
+         super.onCreate()
+         VaultSession.init(this)
++        // read the Public Suffix List now, so the first fill request does not wait for it (Psl.get is synchronized:
++        // a request that arrives meanwhile simply waits for this same load instead of starting a second one)
++        Thread({ try { Psl.get(this) } catch (e: Exception) { } }, "materialvault-psl").apply {
++            isDaemon = true; priority = Thread.MIN_PRIORITY
++        }.start()
+     }
+ }
+diff --git a/vault/src/main/java/com/materialvault/autofill/MvAutofillService.kt b/vault/src/main/java/com/materialvault/autofill/MvAutofillService.kt
+index 118016c..7ae6072 100644
+--- a/vault/src/main/java/com/materialvault/autofill/MvAutofillService.kt
++++ b/vault/src/main/java/com/materialvault/autofill/MvAutofillService.kt
+@@ -81,6 +81,9 @@ object PendingSaves {
+ 
+     @Synchronized fun take(token: String?): PendingSave? = token?.let { map.remove(it) }?.takeIf { System.currentTimeMillis() - it.at <= 5 * 60_000 }
+ 
++    /** Drops every waiting login (called when the vault locks: nothing secret stays in memory after a lock). */
++    @Synchronized fun clear() = map.clear()
++
+     /** Read without removing (the save sheet may be recreated on rotation); [take] when it closes. */
+     @Synchronized fun peek(token: String?): PendingSave? = token?.let { map[it] }?.takeIf { System.currentTimeMillis() - it.at <= 5 * 60_000 }
+ }
+diff --git a/vault/src/main/java/com/materialvault/store/Clip.kt b/vault/src/main/java/com/materialvault/store/Clip.kt
+index 5359cbb..104e7de 100644
+--- a/vault/src/main/java/com/materialvault/store/Clip.kt
++++ b/vault/src/main/java/com/materialvault/store/Clip.kt
+@@ -21,7 +21,9 @@ object Clip {
+     @Volatile private var ourStamp = 0L
+ 
+     fun copy(ctx: Context, text: String, sensitive: Boolean, clearAfterSeconds: Int) {
+-        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
++        // the timer keeps the application, not the screen that copied: a closed screen can be freed at once
++        val app = ctx.applicationContext ?: ctx
++        val cm = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+         val clip = ClipData.newPlainText(LABEL, text)
+         if (sensitive) {
+             clip.description.extras = PersistableBundle().apply {
+@@ -33,7 +35,7 @@ object Clip {
+         ourStamp = clip.description.timestamp.takeIf { Build.VERSION.SDK_INT >= 26 } ?: System.currentTimeMillis()
+         pending?.let { main.removeCallbacks(it) }
+         if (sensitive && clearAfterSeconds > 0) {
+-            val r = Runnable { clearIfOurs(ctx) }
++            val r = Runnable { clearIfOurs(app) }
+             pending = r
+             main.postDelayed(r, clearAfterSeconds * 1000L)
+         }
+diff --git a/vault/src/main/java/com/materialvault/store/VaultSession.kt b/vault/src/main/java/com/materialvault/store/VaultSession.kt
+index ab64a02..beb9b02 100644
+--- a/vault/src/main/java/com/materialvault/store/VaultSession.kt
++++ b/vault/src/main/java/com/materialvault/store/VaultSession.kt
+@@ -46,7 +46,8 @@ object VaultSession {
+         storeRef = s
+         s.addListener { open ->
+             main.removeCallbacks(tick)
+-            if (open) main.postDelayed(tick, 10_000) else Clip.clearIfOurs(app)
++            if (open) main.postDelayed(tick, 10_000)
++            else { Clip.clearIfOurs(app); com.materialvault.autofill.PendingSaves.clear() }
+         }
+         app.registerReceiver(object : BroadcastReceiver() {
+             override fun onReceive(c: Context, i: Intent) { if (prefs.lockOnScreenOff) s.lock() }
