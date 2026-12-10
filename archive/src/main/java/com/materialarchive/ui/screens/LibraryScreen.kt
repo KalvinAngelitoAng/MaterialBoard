@@ -176,6 +176,7 @@ private fun LibraryRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

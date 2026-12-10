@@ -4,6 +4,7 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
@@ -167,7 +168,11 @@ fun ArchiveTheme(settings: AppSettings, content: @Composable () -> Unit) {
             motionScheme = MotionScheme.expressive(),
             shapes = AppShapes,
             typography = AppTypography,
-            content = content,
-        )
+        ) {
+            // Text and Icon without an explicit color take LocalContentColor. Only Surface/Scaffold set it, and most
+            // screens here draw their own backgrounds, so without this default it stays Color.Black (invisible on
+            // dark themes, e.g. work titles in "Lanjutkan membaca" and Pustaka).
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)
+        }
     }
 }

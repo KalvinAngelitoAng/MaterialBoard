@@ -1,8 +1,12 @@
 package com.materialarchive.ui.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,11 +61,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -76,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -108,6 +113,8 @@ import com.materialarchive.ui.theme.LocalMotionPrefs
 import com.materialarchive.ui.theme.SansFlex
 import com.materialarchive.ui.theme.SansFlexRounded
 import com.materialarchive.ui.theme.SemiBold
+import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -118,8 +125,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.Locale
-import kotlin.math.roundToInt
 
 // =====================================================================
 // ViewModel
@@ -502,6 +507,24 @@ fun ReaderScreen(workId: Long, initialChapter: Int, onBack: () -> Unit) {
     DisposableEffect(settings.keepScreenOn) {
         view.keepScreenOn = settings.keepScreenOn
         onDispose { view.keepScreenOn = false }
+    }
+
+    // Status/navigation bar icons follow the reader background, not the app theme: "Kertas" in a dark theme needs dark
+    // icons, "Malam" in a light theme needs light ones, or the clock and battery disappear.
+    val lightBars = colors.background.luminance() > 0.5f
+    DisposableEffect(lightBars) {
+        val window = view.context.findActivity()?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        val beforeStatus = bars?.isAppearanceLightStatusBars
+        val beforeNav = bars?.isAppearanceLightNavigationBars
+        bars?.isAppearanceLightStatusBars = lightBars
+        bars?.isAppearanceLightNavigationBars = lightBars
+        onDispose {
+            if (bars != null && beforeStatus != null && beforeNav != null) {
+                bars.isAppearanceLightStatusBars = beforeStatus
+                bars.isAppearanceLightNavigationBars = beforeNav
+            }
+        }
     }
 
     val detail = state.detail
@@ -987,4 +1010,10 @@ private fun ControlLabel(text: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
     )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

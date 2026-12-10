@@ -296,6 +296,7 @@ private fun ContinueCard(entry: HistoryEntry, onClick: () -> Unit) {
                 Text(
                     text = entry.title,
                     style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
