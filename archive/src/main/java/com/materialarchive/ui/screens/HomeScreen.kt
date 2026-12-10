@@ -297,6 +297,8 @@ private fun ContinueCard(entry: HistoryEntry, onClick: () -> Unit) {
                     text = entry.title,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
+                    // Always two lines tall, so every card in the row has the same height (short titles too).
+                    minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
