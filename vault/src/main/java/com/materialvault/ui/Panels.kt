@@ -53,7 +53,7 @@ class StrengthMeter(private val kit: Kit, private val field: EditText) {
 
     fun update() {
         val ed = field.text
-        val chars = CharArray(ed.length).also { ed.getChars(0, ed.length, it, 0) }
+        val chars = ed.toCharArrayNoString()
         val r = Words.strength(kit.ctx).estimate(chars)
         chars.fill(' ')
         score = if (chars.isEmpty()) -1 else r.score
@@ -206,8 +206,8 @@ class NewPasswordPanel(private val act: VaultActivity, title: String, intro: Str
             status.text = "Master password harus minimal \"Kuat\". Coba lebih panjang, atau 5 kata acak dari Pembuat password."
             return
         }
-        val a = CharArray(p1.text.length).also { p1.text.getChars(0, p1.text.length, it, 0) }
-        val b = CharArray(p2.text.length).also { p2.text.getChars(0, p2.text.length, it, 0) }
+        val a = p1.text.toCharArrayNoString()
+        val b = p2.text.toCharArrayNoString()
         val same = a.contentEquals(b)
         b.fill('\u0000')
         if (!same) { a.fill('\u0000'); status.text = "Kedua password tidak sama"; return }
