@@ -6,7 +6,7 @@ Builds the offline Japanese conversion data for NekoKeys from the open-source Mo
     (cd mozc && git sparse-checkout set src/data/dictionary_oss src/data/dictionary_manual src/data/single_kanji src/data/symbol)
     python3 tools/build_japanese.py path/to/mozc
 
-Writes two files to app/src/main/assets/:
+Writes two files to board/src/main/assets/:
 
   ja_dict.bin   readings -> words (with Mozc POS ids and costs), single kanji, prediction table
   ja_conn.bin   the full Mozc POS connection matrix (2672 x 2672), one byte per cell (cost / 64)
@@ -52,7 +52,7 @@ def main():
     mozc = sys.argv[1]
     D = os.path.join(mozc, 'src/data/dictionary_oss/')
     here = os.path.dirname(os.path.abspath(__file__))
-    out_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, '..', 'app/src/main/assets')
+    out_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, '..', 'board/src/main/assets')
 
     # ---------- POS ids ----------
     ids = {}

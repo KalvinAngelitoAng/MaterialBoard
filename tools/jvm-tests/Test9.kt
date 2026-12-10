@@ -14,7 +14,7 @@ fun field(o: Any, n: String): Any { val f = o.javaClass.getDeclaredField(n); f.i
 fun main(args: Array<String>) {
     val perDay = (args.getOrNull(0) ?: "2000").toInt()
     val years = (args.getOrNull(1) ?: "10").toInt()
-    val assets = "./app/src/main/assets/"
+    val assets = "./board/src/main/assets/"
     val pr = Predictor::class.java.getDeclaredConstructor(Context::class.java).also { it.isAccessible = true }.newInstance(null)
     val en = dictOf9(assets + "words_en.txt"); val id = dictOf9(assets + "words_id.txt")
     Predictor::class.java.getDeclaredField("dicts").also { it.isAccessible = true }.set(pr, listOf(en, id))

@@ -3,7 +3,7 @@
 Builds vault/src/main/assets/wordlist.txt for the passphrase generator: exactly 4096 common Indonesian words
 (12 bits of entropy per word), 4-8 letters a-z, easy to type on a phone.
 
-Source: materialBoard's own app/src/main/assets/words_id.txt (frequency order from FrequencyWords / OpenSubtitles,
+Source: materialBoard's own board/src/main/assets/words_id.txt (frequency order from FrequencyWords / OpenSubtitles,
 CC BY-SA 4.0), so the list is CC BY-SA 4.0 as well (see NOTICE.md).
 
 Filters: words that are also common English (removes names and loanwords such as "john", "okay"), interjections with
@@ -28,9 +28,9 @@ narkoba ganja mabuk jalang bencong banci homo lesbi waria cabul mesum porno boke
 
 
 def main():
-    en = set(w.strip() for w in open(os.path.join(ROOT, 'app/src/main/assets/words_en.txt'), encoding='utf-8').readlines()[:30000])
+    en = set(w.strip() for w in open(os.path.join(ROOT, 'board/src/main/assets/words_en.txt'), encoding='utf-8').readlines()[:30000])
     out, seen = [], set()
-    for line in open(os.path.join(ROOT, 'app/src/main/assets/words_id.txt'), encoding='utf-8'):
+    for line in open(os.path.join(ROOT, 'board/src/main/assets/words_id.txt'), encoding='utf-8'):
         w = line.strip().lower()
         if not re.fullmatch(r'[a-z]{4,8}', w) or w in seen or w in BLOCK or w in en:
             continue

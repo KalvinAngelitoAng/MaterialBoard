@@ -19,7 +19,7 @@ import kotlin.math.max
  *   java -Xmx2g -cp testout14:out:android.jar:kotlin-stdlib.jar Test14Kt [itemsPerSet]
  * Needs a stub android.content.Context on the classpath only if your android.jar cannot load the real one.
  */
-const val A = "./app/src/main/assets/"
+const val A = "./board/src/main/assets/"
 const val E = "./tools/eval-data/"
 // How much effort each outcome costs the user (lower is better). Edit these to match your own taste.
 const val COST_FIXED = 0.0        // typo fixed correctly: nothing to do

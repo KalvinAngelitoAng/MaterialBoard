@@ -16,7 +16,7 @@ fun alpha(i: Int): String { var n = i; val sb = StringBuilder("zq"); do { sb.app
 fun main() {
     var fails = 0
     fun check(n: String, ok: Boolean, x: String = "") { if (!ok) fails++; println((if (ok) "PASS " else "FAIL ") + n + (if (x.isEmpty()) "" else "  [$x]")) }
-    val assets = "./app/src/main/assets/"
+    val assets = "./board/src/main/assets/"
     val en = dictOf10(assets + "words_en.txt"); val id = dictOf10(assets + "words_id.txt")
     val pc = Predictor::class.java.getDeclaredConstructor(Context::class.java).also { it.isAccessible = true }
     val dfield = Predictor::class.java.getDeclaredField("dicts").also { it.isAccessible = true }

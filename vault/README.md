@@ -16,10 +16,10 @@ vault/src/main/java/com/materialvault/
 ├─ gen/       Generator (password/passphrase), Strength (meteran kekuatan master password)
 └─ ui/        Kit, VaultActivity, Panels (buka, password baru, meteran), MainActivity, Sheets (autofill, simpan,
               tile Quick Settings)
-mbui/…/InlineUi.kt   format slice + gaya chip inline (dipakai keyboard dan vault)
+design/view/…/InlineUi.kt   format slice + gaya chip inline (dipakai keyboard dan vault)
 ```
 
-Aset: `psl.txt` (Public Suffix List), `wordlist.txt` (4.096 kata Indonesia), font dari `:mbui`.
+Aset: `psl.txt` (Public Suffix List), `wordlist.txt` (4.096 kata Indonesia), font dari `:design:view`.
 
 ## Build dan tes
 
@@ -41,9 +41,9 @@ format sama dengan dokumentasinya.
 
 | Keputusan | Dipakai | Tempat mengganti |
 | --- | --- | --- |
-| Gaya chip inline | **B**: slice manual di `InlineUi` (`:mbui`), fallback gaya bawaan sistem lewat sakelar di Privasi materialBoard | Ganti isi `InlineUi` dengan `androidx.autofill` bila perlu (A); kode lain tidak berubah |
+| Gaya chip inline | **B**: slice manual di `InlineUi` (`:design:view`), fallback gaya bawaan sistem lewat sakelar di Privasi materialBoard | Ganti isi `InlineUi` dengan `androidx.autofill` bila perlu (A); kode lain tidak berubah |
 | Package id | `com.materialvault` | `vault/build.gradle.kts` (`applicationId`), sebelum rilis pertama |
-| Repo | Modul `:vault` di repo MaterialBoard | `settings.gradle.kts` |
+| Repo | Modul `:vault` di repo materialForU | `settings.gradle.kts` |
 | Kunci otomatis default | 5 menit (pilihan: segera, 1, 5, 15) | `VaultPrefs.autoLockMinutes` |
 | Kunci pemulihan | Opsional, **aktif secara default** di onboarding | `MainActivity.obWithRecovery` |
 
@@ -67,7 +67,7 @@ format sama dengan dokumentasinya.
 - **Daftar izin browser** dikunci ke SHA-256 sertifikat rilis (dari daftar aplikasi istimewa Google), jadi aplikasi
   palsu bernama `com.android.chrome` tidak dipercaya. Ditambah kanal beta dan Firefox Nightly.
 - **JSON sendiri** (`store/Json.kt`) menggantikan `org.json`, supaya parser yang sama berjalan di tes JVM.
-- **`InlineUi` di `:mbui`**, bukan `vault/autofill`, karena keyboard butuh separuh gaya-nya.
+- **`InlineUi` di `:design:view`**, bukan `vault/autofill`, karena keyboard butuh separuh gaya-nya.
 
 ## Yang belum bisa diverifikasi di sini
 

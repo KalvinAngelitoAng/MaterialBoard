@@ -70,7 +70,7 @@ kata berikutnya   : model 38.0% vs kata paling umum 5.0%
 
 ## Langkah 3. Pasang di aplikasi
 
-1. Letakkan **`nekolm.bin`** di folder `app/src/main/assets/` proyek (di samping `words_en.txt` dan `words_id.txt`).
+1. Letakkan **`nekolm.bin`** di folder `board/src/main/assets/` proyek (di samping `words_en.txt` dan `words_id.txt`).
 2. Build aplikasi dan **pasang di atas yang lama** (jangan uninstall, supaya data belajarmu tetap aman).
 3. Buka **Pengaturan NekoKeys**. Pastikan saklar **"Prediksi pintar (AI kecil)"** menyala.
 4. Coba ketik beberapa kalimat. Contoh: `ayo kita ` lalu lihat saran di bar (seharusnya muncul kata seperti "makan" atau "pergi"). Coba juga

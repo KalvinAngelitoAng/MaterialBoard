@@ -8,7 +8,7 @@ Packs the trained model for the phone.
   2. measures how much quality the int8 step costs (perplexity before and after);
   3. calibrates how strongly the keyboard should trust the model (calibrate.py) and stores that in the file;
   4. optionally writes --fixtures: expected numbers for the Kotlin tests (tools/jvm-tests/Test15.kt).
-Copy the resulting nekolm.bin to app/src/main/assets/ and build the app.
+Copy the resulting nekolm.bin to board/src/main/assets/ and build the app.
 """
 import argparse
 import json
@@ -98,7 +98,7 @@ def main():
     if a.fixtures:
         write_fixtures(a.fixtures, q, vocab)
     print(f"written {a.out}: {size / 1e6:.2f} MB, {len(vocab)} words")
-    print("next: copy it to app/src/main/assets/nekolm.bin and build the app")
+    print("next: copy it to board/src/main/assets/nekolm.bin and build the app")
 
 
 if __name__ == "__main__":

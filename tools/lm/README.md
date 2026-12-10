@@ -32,8 +32,8 @@ int8 matrices with one float32 scale per row (emb, Wx^T, Wh^T, proj^T) and float
 ## Pipeline test (no GPU needed)
 ```
 python3 make_toy_corpus.py /tmp/toy
-python3 prepare_data.py --en /tmp/toy/en.txt --id /tmp/toy/id.txt --words_en ../../app/src/main/assets/words_en.txt --words_id ../../app/src/main/assets/words_id.txt --out /tmp/toy/data
+python3 prepare_data.py --en /tmp/toy/en.txt --id /tmp/toy/id.txt --words_en ../../board/src/main/assets/words_en.txt --words_id ../../board/src/main/assets/words_id.txt --out /tmp/toy/data
 python3 train_lm.py --data /tmp/toy/data --out /tmp/toy/model --embed 32 --hidden 64 --seq 16 --batch 64 --steps 1200 --lr 5e-3 --warmup 100
-python3 export_lm.py --model /tmp/toy/model --data /tmp/toy/data --words_en ../../app/src/main/assets/words_en.txt --words_id ../../app/src/main/assets/words_id.txt --out testdata/toy_nekolm.bin --fixtures testdata/toy_fixtures.txt --calib_samples 300
+python3 export_lm.py --model /tmp/toy/model --data /tmp/toy/data --words_en ../../board/src/main/assets/words_en.txt --words_id ../../board/src/main/assets/words_id.txt --out testdata/toy_nekolm.bin --fixtures testdata/toy_fixtures.txt --calib_samples 300
 ```
 then `Test15` (phone engine equals the numpy reference to about 1e-5) and `Test16` (context logic).

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compiles :mbui and the whole :vault module against android.jar, then runs materialVault's JVM tests (Test20..Test27).
+# Compiles :design:view and the whole :vault module against android.jar, then runs materialVault's JVM tests (Test20..Test27).
 # Run from the project root:
 #     sh tools/jvm-tests/run_vault_tests.sh path/to/android.jar path/to/kotlin-stdlib.jar
 # Needs kotlinc 1.9.x and a JDK 17+ on PATH. Test23 also uses python3 with argon2-cffi + cryptography when present.
@@ -10,8 +10,8 @@ OUT=${TMPDIR:-/tmp}/materialvault-tests
 rm -rf "$OUT"; mkdir -p "$OUT"
 KC="kotlinc -J-Xmx3g -no-stdlib -nowarn"
 
-echo "== compiling :mbui and :vault"
-$KC -cp "$AJ:$KS" -d "$OUT/mbui" $(find mbui/src/main/java -name '*.kt')
+echo "== compiling :design:view and :vault"
+$KC -cp "$AJ:$KS" -d "$OUT/mbui" $(find design/view/src/main/java -name '*.kt')
 $KC -cp "$OUT/mbui:$AJ:$KS" -d "$OUT/vault" $(find vault/src/main/java -name '*.kt')
 
 fail=0

@@ -5,7 +5,7 @@ import java.io.File
 /**
  * Japanese input: romaji -> kana (Gboard rules), kana -> kanji conversion quality, the candidate list
  * (partial phrases, kana forms, numbers, single kanji, completions), learning, and speed.
- * Needs app/src/main/assets/ja_dict.bin + ja_conn.bin (python3 tools/build_japanese.py path/to/mozc).
+ * Needs board/src/main/assets/ja_dict.bin + ja_conn.bin (python3 tools/build_japanese.py path/to/mozc).
  * Optional argument: path to Mozc's src/data/dictionary_oss/evaluation.tsv for the Mozc regression set.
  */
 fun main(args: Array<String>) {
@@ -51,7 +51,7 @@ fun main(args: Array<String>) {
         p.all { r -> Math.abs(r.sumOf { it.weight.toDouble() } - 10.0) < 1e-3 } } && Layouts.symbols1(true).flatten().any { it.label == "あいう" })
 
     // ---------- dictionary + conversion ----------
-    val A = "app/src/main/assets/"
+    val A = "board/src/main/assets/"
     val t0 = System.nanoTime()
     val dict = JaDict.open(File(A + "ja_dict.bin"), File(A + "ja_conn.bin"))
     check("dictionary opens", dict != null)
