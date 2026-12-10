@@ -11,7 +11,7 @@ fun dictOf(path: String): Predictor.Dict {
 }
 
 fun main() {
-    val assets = "./app/src/main/assets/"
+    val assets = "./board/src/main/assets/"
     var fails = 0
     fun check(name: String, ok: Boolean, extra: String = "") { if (!ok) fails++; println((if (ok) "PASS " else "FAIL ") + name + (if (extra.isEmpty()) "" else "  [$extra]")) }
 

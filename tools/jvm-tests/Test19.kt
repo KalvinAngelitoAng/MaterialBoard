@@ -27,7 +27,7 @@ fun main() {
         for (l in File(path).readLines()) { val w = l.trim().lowercase(); if (w.isEmpty()) continue; rank++; m[w] = 1_000_000 / (rank + 9) }
         return Predictor.Dict(m)
     }
-    val assets = "./app/src/main/assets/"
+    val assets = "./board/src/main/assets/"
     val en = dictOf(assets + "words_en.txt"); val id = dictOf(assets + "words_id.txt")
     val pc = Predictor::class.java.getDeclaredConstructor(Context::class.java).also { it.isAccessible = true }
     val dfield = Predictor::class.java.getDeclaredField("dicts").also { it.isAccessible = true }

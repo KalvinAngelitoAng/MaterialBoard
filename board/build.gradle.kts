@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // Release signing with your own keystore, kept outside the repo (same keys as :vault, see vault/README.md):
@@ -12,7 +11,7 @@ fun secret(prop: String, env: String): String? = localProps.getProperty(prop) ?:
 
 android {
     namespace = "com.nekokeys.keyboard"
-    compileSdk = 34
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.nekokeys.keyboard"
         minSdk = 29
@@ -42,10 +41,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 }
 
-// Zero third-party dependencies on purpose: nothing that could phone home. :mbui is our own shared UI module.
+// Zero third-party dependencies on purpose: nothing that could phone home. :design:view is our own shared UI module.
 dependencies {
-    implementation(project(":mbui"))
+    implementation(project(":design:view"))
 }

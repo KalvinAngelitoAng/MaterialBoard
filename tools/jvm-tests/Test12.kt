@@ -6,8 +6,8 @@ import java.io.File
 fun main() {
     var fails = 0
     fun check(n: String, ok: Boolean, x: String = "") { if (!ok) fails++; println((if (ok) "PASS " else "FAIL ") + n + (if (x.isEmpty()) "" else "  [$x]")) }
-    val emoji = File("./app/src/main/assets/emoji.tsv").readLines()
-    val names = File("./app/src/main/assets/emoji_names.tsv").readLines()
+    val emoji = File("./board/src/main/assets/emoji.tsv").readLines()
+    val names = File("./board/src/main/assets/emoji_names.tsv").readLines()
     check("names file has one line per emoji", names.size == emoji.size, "${names.size} vs ${emoji.size}")
     EmojiData.load(emoji.asSequence()) { true }
     EmojiData.loadNames(names.asSequence())
@@ -28,7 +28,7 @@ fun main() {
     EmojiData.loadNames(names.asSequence())
     check("emoji the phone cannot draw are not searchable", "\uD83C\uDF55" !in EmojiData.search("pizza"))
     // ---- emoji suggestions for a typed word (assets/emoji_words.tsv)
-    val words = File("./app/src/main/assets/emoji_words.tsv").readLines()
+    val words = File("./board/src/main/assets/emoji_words.tsv").readLines()
     EmojiData.load(emoji.asSequence()) { true }
     EmojiData.loadWords(words.asSequence())
     check("love gives a heart", EmojiData.emojiFor("love")?.startsWith("\u2764") == true)

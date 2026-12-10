@@ -29,7 +29,7 @@ fun zipfPick(words: List<String>, d: Predictor.Dict, rnd: Random, n: Int): List<
 }
 
 fun main(args: Array<String>) {
-    val assets = "./app/src/main/assets/"
+    val assets = "./board/src/main/assets/"
     val ctor = Predictor::class.java.getDeclaredConstructor(Context::class.java).also { it.isAccessible = true }
     val pr = ctor.newInstance(null)
     val en = dictOf(assets + "words_en.txt"); val id = dictOf(assets + "words_id.txt")

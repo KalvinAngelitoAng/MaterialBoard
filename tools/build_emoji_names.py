@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Builds app/src/main/assets/emoji_names.tsv: the names and search keywords used by the emoji search box.
+Builds board/src/main/assets/emoji_names.tsv: the names and search keywords used by the emoji search box.
 One line per emoji that exists in emoji.tsv:  <emoji> TAB <names: English|Indonesian> TAB <keywords>
 
 Source: Unicode CLDR annotations (English and Indonesian), npm packages `cldr-annotations-full` and
@@ -12,8 +12,8 @@ The emoji column is copied from emoji.tsv unchanged, so the app can match by exa
 import json, sys
 
 root = sys.argv[1] if len(sys.argv) > 1 else "node_modules"
-emoji_tsv = sys.argv[2] if len(sys.argv) > 2 else "app/src/main/assets/emoji.tsv"
-out = sys.argv[3] if len(sys.argv) > 3 else "app/src/main/assets/emoji_names.tsv"
+emoji_tsv = sys.argv[2] if len(sys.argv) > 2 else "board/src/main/assets/emoji.tsv"
+out = sys.argv[3] if len(sys.argv) > 3 else "board/src/main/assets/emoji_names.tsv"
 
 
 def norm(e):

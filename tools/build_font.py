@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Builds mbui/src/main/assets/fonts/mb_sans.ttf from Google Sans Flex (SIL Open Font License 1.1, see OFL-GoogleSansFlex.txt).
+Builds design/view/src/main/assets/fonts/mb_sans.ttf from Google Sans Flex (SIL Open Font License 1.1, see OFL-GoogleSansFlex.txt).
 
     git clone --depth 1 --filter=blob:none --sparse https://github.com/google/fonts
     (cd fonts && git sparse-checkout set ofl/googlesansflex)
@@ -18,7 +18,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 src = sys.argv[1]
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'mbui/src/main/assets/fonts/mb_sans.ttf')
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'design/view/src/main/assets/fonts/mb_sans.ttf')
 font = TTFont(src, lazy=False)
 opts = subset.Options()
 opts.layout_features = ['*']

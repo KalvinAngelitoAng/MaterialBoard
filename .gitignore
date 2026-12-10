@@ -1,9 +1,10 @@
 # Gradle
 .gradle/
+.kotlin/
 build/
 *.apk
 *.aab
-gradle.properties
+# gradle.properties is committed: it holds build settings only. Put secrets in local.properties.
 
 # Android Studio
 .idea/

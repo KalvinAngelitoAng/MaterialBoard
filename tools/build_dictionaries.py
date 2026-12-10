@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Builds app/src/main/assets/words_en.txt and words_id.txt (one word per line, most frequent first).
+Builds board/src/main/assets/words_en.txt and words_id.txt (one word per line, most frequent first).
 
 Sources (download once into --src):
   FrequencyWords 2018 (OpenSubtitles, CC-BY-SA 4.0): en_full.txt, id_full.txt   -> ranking = how people really write/chat
@@ -13,7 +13,7 @@ from spylls.hunspell import Dictionary
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--src", default="/tmp/dict")
-ap.add_argument("--out", default="app/src/main/assets")
+ap.add_argument("--out", default="board/src/main/assets")
 ap.add_argument("--en", type=int, default=60000)
 ap.add_argument("--id", type=int, default=50000)
 a = ap.parse_args()

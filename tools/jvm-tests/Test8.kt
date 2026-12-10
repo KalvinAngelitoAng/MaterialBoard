@@ -5,7 +5,7 @@ import java.io.File
 fun main() {
     var fails = 0
     fun check(n: String, ok: Boolean, x: String = "") { if (!ok) fails++; println((if (ok) "PASS " else "FAIL ") + n + (if (x.isEmpty()) "" else "  [$x]")) }
-    val lines = File("./app/src/main/assets/emoji.tsv").readLines()
+    val lines = File("./board/src/main/assets/emoji.tsv").readLines()
     EmojiData.load(lines.asSequence()) { true }
     val cats = EmojiData.cats!!
     val all = cats.flatten()

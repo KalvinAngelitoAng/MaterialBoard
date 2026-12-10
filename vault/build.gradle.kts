@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // Release signing: your own keystore, kept outside the repo. Values come from local.properties or the environment,
@@ -13,7 +12,7 @@ fun secret(prop: String, env: String): String? = localProps.getProperty(prop) ?:
 
 android {
     namespace = "com.materialvault"
-    compileSdk = 34
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.materialvault"
         minSdk = 30          // inline suggestions, BiometricPrompt authenticators, Keystore auth parameters
@@ -42,10 +41,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 }
 
-// No third-party dependencies (plan: decision B for inline chips keeps androidx out). :mbui is our shared UI module.
+// No third-party dependencies (plan: decision B for inline chips keeps androidx out). :design:view is our shared UI module.
 dependencies {
-    implementation(project(":mbui"))
+    implementation(project(":design:view"))
 }

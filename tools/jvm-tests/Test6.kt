@@ -12,7 +12,7 @@ fun dictOf(path: String): Predictor.Dict {
 class G(val xs: FloatArray, val ys: FloatArray, val word: String, val lang: Int)
 
 fun main() {
-    val assets = "./app/src/main/assets/"
+    val assets = "./board/src/main/assets/"
     val pr = Predictor::class.java.getDeclaredConstructor(Context::class.java).also { it.isAccessible = true }.newInstance(null)
     val en = dictOf(assets + "words_en.txt"); val id = dictOf(assets + "words_id.txt")
     Predictor::class.java.getDeclaredField("dicts").also { it.isAccessible = true }.set(pr, listOf(en, id))

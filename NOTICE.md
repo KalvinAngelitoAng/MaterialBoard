@@ -1,6 +1,6 @@
 # Sumber data kamus
 
-`app/src/main/assets/words_en.txt` (60.001 kata) dan `words_id.txt` (50.003 kata) adalah daftar kata yang
+`board/src/main/assets/words_en.txt` (60.001 kata) dan `words_id.txt` (50.003 kata) adalah daftar kata yang
 disusun oleh `tools/build_dictionaries.py` dari:
 
 - **FrequencyWords** oleh Hermit Dave (https://github.com/hermitdave/FrequencyWords), frekuensi kata dari
@@ -19,17 +19,17 @@ Aplikasi tidak mengunduh apa pun: kamus hanya dibaca dari dalam APK.
 
 # Sumber data emoji
 
-`app/src/main/assets/emoji.tsv` (1.914 emoji sampai Emoji 17.0) dibuat oleh `tools/build_emoji.py` dari
+`board/src/main/assets/emoji.tsv` (1.914 emoji sampai Emoji 17.0) dibuat oleh `tools/build_emoji.py` dari
 **muan/unicode-emoji-json** (MIT), yang dihasilkan dari daftar emoji resmi **Unicode Consortium**.
 Emoji yang tidak bisa digambar oleh font HP disaring otomatis saat dijalankan.
 
-`app/src/main/assets/emoji_names.tsv` (nama dan kata kunci pencarian emoji, bahasa Inggris dan Indonesia) dibuat oleh
+`board/src/main/assets/emoji_names.tsv` (nama dan kata kunci pencarian emoji, bahasa Inggris dan Indonesia) dibuat oleh
 `tools/build_emoji_names.py` dari **Unicode CLDR annotations** (paket npm `cldr-annotations-full` dan
 `cldr-annotations-derived-full`, lisensi **Unicode-3.0**). File ini hanya dibaca dari dalam APK, tidak ada yang diunduh.
 
 # Sumber data bahasa Jepang
 
-`app/src/main/assets/ja_dict.bin` (kamus Jepang: bacaan, tulisan, kelas kata, biaya) dan `ja_conn.bin` (matriks biaya
+`board/src/main/assets/ja_dict.bin` (kamus Jepang: bacaan, tulisan, kelas kata, biaya) dan `ja_conn.bin` (matriks biaya
 sambungan kelas kata) dibuat oleh `tools/build_japanese.py` dari data **Mozc** (https://github.com/google/mozc):
 `src/data/dictionary_oss/` (dictionary00-09.txt, connection_single_column.txt, id.def, aux_dictionary.tsv,
 dictionary_filter.tsv), `src/data/dictionary_manual/`, `src/data/single_kanji/single_kanji.tsv` dan `src/data/symbol/symbol.tsv`.
@@ -104,7 +104,7 @@ Kamus Jepang juga hanya dibaca dari dalam APK (disalin sekali ke penyimpanan pri
 
 # Huruf
 
-`mbui/src/main/assets/fonts/mb_sans.ttf` adalah **Google Sans Flex** (Copyright 2015 The Google Sans Flex Authors,
+`design/view/src/main/assets/fonts/mb_sans.ttf` adalah **Google Sans Flex** (Copyright 2015 The Google Sans Flex Authors,
 https://github.com/googlefonts/googlesans-flex), dilisensikan **SIL Open Font License 1.1** (teks lengkap di
 `tools/OFL-GoogleSansFlex.txt`). File ini dipangkas ke huruf Latin dan dua sumbu (berat dan kebulatan) oleh
 `tools/build_font.py`. Lisensi ini tidak memiliki Reserved Font Name. "Google Sans Flex" adalah merek dagang Google LLC;
@@ -121,6 +121,6 @@ materialBoard tidak berafiliasi dengan Google.
 - `vault/.../autofill/BrowserList.kt` memuat sidik jari sertifikat rilis browser dari daftar aplikasi istimewa Google
   untuk Credential Manager (salinan di `tools/vault/src/privileged_browsers.json`, diambil dari repo Bitwarden Android).
   Isinya fakta teknis (nama paket dan hash sertifikat).
-- `mbui/.../InlineUi.kt` menulis ulang format slice dan bundle gaya dari `androidx.autofill` 1.1
+- `design/view/.../InlineUi.kt` menulis ulang format slice dan bundle gaya dari `androidx.autofill` 1.1
   (Apache License 2.0) agar materialBoard dan materialVault tetap tanpa dependensi; tidak ada kode AndroidX yang
   disalin ke APK.

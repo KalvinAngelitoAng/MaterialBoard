@@ -58,7 +58,7 @@ fun main() {
     check("random bytes refused", NekoLM.parse(ByteArray(5000) { (it * 31).toByte() }) == null)
 
     // ---- Predictor with the model
-    fun words(p: String) = File("./app/src/main/assets/$p").readLines().map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+    fun words(p: String) = File("./board/src/main/assets/$p").readLines().map { it.trim().lowercase() }.filter { it.isNotEmpty() }
     fun dictOf(ws: List<String>): Predictor.Dict { val m = LinkedHashMap<String, Int>(); var r = 0; for (w in ws) { r++; m[w] = 1_000_000 / (r + 9) }; return Predictor.Dict(m) }
     val ctor = Predictor::class.java.getDeclaredConstructor(Context::class.java).also { it.isAccessible = true }
     val pr = ctor.newInstance(null)

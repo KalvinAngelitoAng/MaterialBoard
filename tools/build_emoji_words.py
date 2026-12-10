@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Builds app/src/main/assets/emoji_words.tsv: which emoji the suggestion bar offers after you type a word.   word <TAB> emoji
+Builds board/src/main/assets/emoji_words.tsv: which emoji the suggestion bar offers after you type a word.   word <TAB> emoji
 
 Precision comes first: showing no emoji is better than showing a silly one. Matching raw CLDR keywords is NOT good enough
 ("love" would give a love letter and a love hotel), so the list has two parts:

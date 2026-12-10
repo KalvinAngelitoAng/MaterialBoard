@@ -194,8 +194,7 @@ class Kit(val ctx: Context, var t: KbTheme) {
     /** Copies a field's text into a CharArray and wipes the field (the Editable's own buffer is overwritten). */
     fun takeChars(e: EditText): CharArray {
         val ed = e.text
-        val out = CharArray(ed.length)
-        ed.getChars(0, ed.length, out, 0)
+        val out = ed.toCharArrayNoString()
         ed.replace(0, ed.length, " ".repeat(ed.length))
         ed.clear()
         return out
@@ -249,3 +248,10 @@ class Kit(val ctx: Context, var t: KbTheme) {
         return d
     }
 }
+
+/**
+ * Copies the text into a new CharArray without making a String (a String would stay in memory until GC).
+ * Not Editable.getChars: on compileSdk 36+ that method also exists on java.lang.CharSequence, which Kotlin maps to
+ * kotlin.CharSequence, so Kotlin 2.x can no longer resolve it.
+ */
+internal fun CharSequence.toCharArrayNoString(): CharArray = CharArray(length) { this[it] }

@@ -2,12 +2,12 @@
 Menguji tata letak, autocorrect, glide typing, kamus, penyimpanan clipboard dan data belajar memakai
 Context palsu. Butuh `kotlinc` 1.9.x dan `android.jar` (API 34).
 
-Komponen desain ada di modul `:mbui` sejak materialVault, jadi kompilasi itu dulu dan taruh di class path
-(`out` di perintah-perintah di bawah berarti `out:mbuiout`):
+Komponen desain ada di modul `:design:view` sejak materialVault, jadi kompilasi itu dulu dan taruh di class path
+(`out` di perintah-perintah di bawah berarti `out:design:viewout`):
 
-    kotlinc -no-stdlib -cp android.jar:kotlin-stdlib.jar -d mbuiout $(find mbui/src/main/java -name '*.kt')
-    kotlinc -no-stdlib -cp mbuiout:android.jar:kotlin-stdlib.jar -d out $(find app/src/main/java -name '*.kt')
-    kotlinc -no-stdlib -cp out:mbuiout:android.jar:kotlin-stdlib.jar -d testout tools/jvm-tests/Test.kt tools/jvm-tests/Test2.kt tools/jvm-tests/Test7.kt tools/jvm-tests/Test8.kt tools/jvm-tests/Test10.kt
+    kotlinc -no-stdlib -cp android.jar:kotlin-stdlib.jar -d mbuiout $(find design/view/src/main/java -name '*.kt')
+    kotlinc -no-stdlib -cp mbuiout:android.jar:kotlin-stdlib.jar -d out $(find board/src/main/java -name '*.kt')
+    kotlinc -no-stdlib -cp out:design:viewout:android.jar:kotlin-stdlib.jar -d testout tools/jvm-tests/Test.kt tools/jvm-tests/Test2.kt tools/jvm-tests/Test7.kt tools/jvm-tests/Test8.kt tools/jvm-tests/Test10.kt
     java -cp testout:out:android.jar:kotlin-stdlib.jar TestKt     # layout, autocorrect, glide
     java -cp testout:out:android.jar:kotlin-stdlib.jar Test2Kt    # clipboard + data belajar
     java -cp testout:out:android.jar:kotlin-stdlib.jar Test7Kt    # kamus: ukuran, memori, isi
@@ -49,7 +49,7 @@ karena nama fungsi bantunya sama. Jalankan semua perintah dari akar proyek (path
 `ja_conn.bin` (`python3 tools/build_japanese.py path/ke/mozc`). Argumen opsional: `evaluation.tsv` milik Mozc untuk set uji regresinya.
 Tidak butuh android.jar:
 
-    kotlinc -d testout17 app/src/main/java/com/nekokeys/keyboard/{Ja{Dict,Romaji,Converter},Layouts}.kt tools/jvm-tests/Test17.kt
+    kotlinc -d testout17 board/src/main/java/com/nekokeys/keyboard/{Ja{Dict,Romaji,Converter},Layouts}.kt tools/jvm-tests/Test17.kt
     java -cp testout17:kotlin-stdlib.jar Test17Kt mozc/src/data/dictionary_oss/evaluation.tsv
 
 `Test18` menguji mesin pegas (`Motion.kt`): setiap animasi berhenti di tujuannya, pantulan 0 % tidak pernah melewati
@@ -64,7 +64,7 @@ buka blokir, tambah kata manual, dan data tetap tersimpan setelah dimuat ulang:
 
 ## materialVault (Test20–Test27)
 
-Satu perintah mengompilasi `:mbui` dan seluruh `:vault`, lalu menjalankan semua tes vault (sekitar 2 menit):
+Satu perintah mengompilasi `:design:view` dan seluruh `:vault`, lalu menjalankan semua tes vault (sekitar 2 menit):
 
     sh tools/jvm-tests/run_vault_tests.sh android.jar kotlin-stdlib.jar
 

@@ -8,7 +8,7 @@ fun dictOf7(path: String): Predictor.Dict {
     return Predictor.Dict(m)
 }
 fun main() {
-    val a = "./app/src/main/assets/"
+    val a = "./board/src/main/assets/"
     var fails = 0
     fun check(n: String, ok: Boolean, x: String = "") { if (!ok) fails++; println((if (ok) "PASS " else "FAIL ") + n + (if (x.isEmpty()) "" else "  [$x]")) }
     for (n in listOf("en", "id")) {
