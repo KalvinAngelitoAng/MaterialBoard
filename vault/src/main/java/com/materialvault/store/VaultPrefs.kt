@@ -31,9 +31,15 @@ class VaultPrefs(context: Context) : ThemePrefs, MotionPrefs {
         get() = sp.getInt("customSeed", 0xFF6A4CA8.toInt())
         set(v) = sp.edit().putInt("customSeed", v).apply()
 
-    // ---- motion: the vault uses the default springs; pages switch instantly, only touches animate
-    override val motionLevel: Int get() = sp.getInt("motionLevel", 0)
-    override val motionStamp: Int get() = 0
+    // ---- motion: the vault uses the default springs; pages switch instantly, only touches animate.
+    // The level (Penuh / Tenang / Mati) and haptics are the same settings as in materialBoard and materialArchive.
+    override var motionLevel: Int
+        get() = sp.getInt("motionLevel", 0)
+        set(v) = sp.edit().putInt("motionLevel", v.coerceIn(0, 2)).putInt("motionStamp", motionStamp + 1).apply()
+    override val motionStamp: Int get() = sp.getInt("motionStamp", 0)
+    override var haptics: Boolean
+        get() = sp.getBoolean("haptics", true)
+        set(v) = sp.edit().putBoolean("haptics", v).apply()
     override fun motionSpeed(key: String) = 100
     override fun motionBounce(key: String, def: Int) = def
 

@@ -567,7 +567,7 @@ class SettingsActivity : Activity() {
             add(sliderRow("Tinggi tombol", 40, 70, " dp", { prefs.keyHeight }) { prefs.keyHeight = it })
             add(switchRow("Baris angka", "Angka di atas huruf", { prefs.numberRow }) { prefs.numberRow = it })
             add(switchRow("Pratinjau tombol", "Gelembung huruf saat ditekan", { prefs.popups }) { prefs.popups = it })
-            add(switchRow("Getaran", "Umpan balik tiap ketukan", { prefs.haptics }) { prefs.haptics = it })
+            add(switchRow("Getaran", "Tiap ketukan di keyboard, dan switch serta slider di aplikasi ini", { prefs.haptics }) { prefs.haptics = it; Haptics.enabled = it })
         }.done()
 
         sectionLabel(col, "Foto latar")

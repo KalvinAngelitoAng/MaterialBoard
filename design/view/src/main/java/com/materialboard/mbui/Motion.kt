@@ -21,6 +21,8 @@ interface MotionPrefs {
     val motionStamp: Int
     fun motionSpeed(key: String): Int
     fun motionBounce(key: String, def: Int): Int
+    /** "Getaran": haptic ticks of the kit's switches, button groups and sliders. */
+    val haptics: Boolean get() = Springs.DEFAULT_HAPTICS
 }
 
 object Motion {
@@ -41,6 +43,7 @@ object Motion {
 
     /** Re-reads the motion settings when they changed (cheap to call often). */
     fun load(p: MotionPrefs) {
+        Haptics.enabled = p.haptics
         val s = p.motionStamp
         if (s == stamp && kCache.isNotEmpty()) { level = p.motionLevel.coerceIn(0, 2); return }
         stamp = s
