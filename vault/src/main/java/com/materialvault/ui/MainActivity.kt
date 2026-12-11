@@ -68,6 +68,7 @@ class MainActivity : VaultActivity() {
         super.onCreate(savedInstanceState)
         host = FrameLayout(this)
         setContentView(host)
+        EdgeToEdge.padForSystemBars(host)            // Android 15+: pages stay clear of the status bar, nav bar and keyboard
         applyWindowColors()
         goRoot()
     }
@@ -478,7 +479,7 @@ class MainActivity : VaultActivity() {
         return sv
     }
 
-    private fun fmt(t: Long): String = if (t <= 0) "-" else SimpleDateFormat("d MMM yyyy", Locale("id")).format(Date(t))
+    private fun fmt(t: Long): String = if (t <= 0) "-" else SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("id")).format(Date(t))
 
     private fun copySecret(id: String?, secret: String) {
         Clip.copy(this, secret, true, prefs.clipClearSeconds)
@@ -753,7 +754,7 @@ class MainActivity : VaultActivity() {
         kit.Group(col).apply {
             add(kit.row("Cadangan & impor", "Ekspor file terenkripsi, impor .mvlt atau CSV", IconView.EXPORT, kit.chevron()) { go(BACKUP) })
             add(kit.row("Isi otomatis", if (autofillEnabled()) "Aktif" else "Belum aktif", IconView.KEYBOARD, kit.chevron()) { go(OB_AUTOFILL) })
-            add(kit.row("Tampilan", "Warna, terang/gelap", IconView.PALETTE, kit.chevron()) { go(LOOK) })
+            add(kit.row("Tampilan", "Warna, terang/gelap, gerak, getaran", IconView.PALETTE, kit.chevron()) { go(LOOK) })
             add(kit.row("Tentang", "Keamanan, lisensi", IconView.INFO, kit.chevron()) { go(ABOUT) })
         }.done()
 
@@ -850,6 +851,12 @@ class MainActivity : VaultActivity() {
         kit.Group(col).apply {
             add(kit.groupRow("Terang / gelap", null, kit.buttonGroup(listOf("Ikuti HP", "Terang", "Gelap"), prefs.darkMode) { prefs.darkMode = it; retheme() }))
             add(kit.switchRow("Hitam pekat (AMOLED)", "Hanya di mode gelap", { prefs.amoled }) { prefs.amoled = it; retheme() })
+        }.done()
+        kit.sectionLabel(col, "Gerak & sentuhan")
+        kit.Group(col).apply {
+            add(kit.groupRow("Tingkat gerak", "Tenang: tanpa pantulan. Mati: untuk yang sensitif gerak.",
+                kit.buttonGroup(Motion.LEVEL_LABELS, prefs.motionLevel.coerceIn(0, 2)) { prefs.motionLevel = it; Motion.load(prefs) }))
+            add(kit.switchRow("Getaran", "Getaran ringan saat menekan switch, tombol, dan slider", { prefs.haptics }, IconView.MOTION) { prefs.haptics = it; Haptics.enabled = it })
         }.done()
         return sv
     }

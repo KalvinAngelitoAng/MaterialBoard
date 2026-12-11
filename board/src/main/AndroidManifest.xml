@@ -7,8 +7,15 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
+    <!-- enableOnBackInvokedCallback=false: the settings pages are an in-app stack driven by onBackPressed(); from
+         targetSdk 36 Android 16 would stop calling it. Remove after moving the stack to OnBackInvokedCallback.
+         allowBackup=false + dataExtractionRules that exclude everything: learned words and clipboard history never go
+         to Google backup, adb backup or a phone-to-phone transfer. -->
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="materialBoard"

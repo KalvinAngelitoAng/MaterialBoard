@@ -123,7 +123,10 @@ membuatnya sendiri. Kalau muncul *"SDK location not found"*:
   `archive/build/outputs/apk/debug/archive-debug.apk`, lalu kirim ke HP dan pasang.
 - **Terminal:** `./gradlew :archive:assembleDebug` (Windows: `gradlew.bat :archive:assembleDebug`).
 - **Rilis:** `./gradlew :archive:assembleRelease`. Build ini memakai R8 dan penyusutan resource, dan ditandatangani dengan
-  kunci *debug* supaya langsung bisa dipasang. Untuk distribusi, ganti dengan kunci sendiri di `signingConfigs`.
+  kunci rilis yang sama dengan materialBoard dan materialVault (`mb.keystore`, `mb.storePassword`, `mb.keyAlias`,
+  `mb.keyPassword` di `local.properties` atau variabel lingkungan). Tanpa kunci itu, build memakai kunci *debug* supaya
+  tetap bisa dipasang. **Catatan:** APK yang dulu ditandatangani kunci debug tidak bisa diperbarui oleh APK berkunci
+  rilis; copot dulu (pustaka dan setelan ikut terhapus) atau pindahkan lewat transfer HP.
 
 ---
 
@@ -132,17 +135,23 @@ membuatnya sendiri. Kalau muncul *"SDK location not found"*:
 ```
 MaterialForU/                      repo ekosistem (lihat README utama)
 ├── settings.gradle.kts            repositori (google, mavenCentral), semua modul
-├── build.gradle.kts               versi plugin AGP + Compose compiler untuk semua modul
+├── build.gradle.kts               plugin untuk semua modul + penjaga nol dependensi
+├── gradle/libs.versions.toml      SEMUA versi (AGP, Kotlin, Compose BOM, library Archive)
 ├── gradle.properties              memori Gradle, AndroidX, cache
 ├── gradle/wrapper/                Gradle 9.4.1
-├── board/  vault/  design/        aplikasi dan design system lain di ekosistem
+├── design/tokens/                 palet, algoritma tonal, pegas, bentuk, skala teks, font (Kotlin murni)
+├── design/compose/                tema + komponen Compose dari tokens (dulu di archive/ui/theme dan Kit.kt)
+│   ├── res/font/                  google_sans_flex.ttf (252 KB, Latin, sumbu wght + ROND)
+│   ├── …/ui/theme/Theme.kt        font, tipografi, bentuk, MotionPrefs (Penuh/Tenang/Mati), MaterialForUTheme
+│   ├── …/ui/theme/Palettes.kt     palet dari tokens → ColorScheme Compose
+│   └── …/ui/components/Kit.kt     komponen inti ala materialBoard
+├── board/  vault/  design/view/   aplikasi View dan kit desainnya
 └── archive/
     ├── build.gradle.kts           SDK, dependensi, opt-in
     ├── proguard-rules.pro         -dontwarn untuk dependensi opsional Jsoup/OkHttp
     └── src/main/
         ├── AndroidManifest.xml    INTERNET, Application, Activity + intent-filter tautan AO3
         ├── assets/licenses/       lisensi OFL Google Sans Flex
-        ├── res/font/              google_sans_flex.ttf (252 KB, Latin, sumbu wght + ROND)
         ├── res/values*/           tema jendela sebelum Compose, warna ikon, nama aplikasi
         ├── res/drawable/, mipmap-anydpi-v26/   ikon adaptif (vektor buatan sendiri)
         └── java/com/materialarchive/
@@ -158,9 +167,7 @@ MaterialForU/                      repo ekosistem (lihat README utama)
             │   └── SettingsRepository.kt  DataStore setelan
             └── ui/
                 ├── AppRoot.kt             rute, NavHost, transisi, navigasi pil
-                ├── theme/Theme.kt         font, tipografi, bentuk, MotionPrefs, tema
-                ├── theme/Palettes.kt      palet + generator warna (LCh)
-                ├── components/Kit.kt      komponen inti ala materialBoard
+                ├── theme/ArchiveTheme.kt  AppSettings → MaterialForUTheme (design/compose)
                 ├── components/Common.kt   panel loading/error, badge rating, kartu karya
                 └── screens/               Home, Fandoms, WorkLists (tag+cari), Work,
                                            Reader, PagedReader, Library, Settings, Login
@@ -489,15 +496,20 @@ Bentuk: extraSmall 8, small 12, medium 20, large **28**, extraLarge 36 dp.
 
 | id | Nama | Benih | Catatan |
 |---|---|---|---|
-| `dynamic` | Wallpaper | — | Android 12+ (`dynamicLight/DarkColorScheme`) |
-| `keqing` | **Ungu Keqing** | `#6A4CA8` | **Bawaan.** Peran warna dikunci ke nilai yang sama persis dengan materialBoard/materialVault (tabel di bawah) |
-| `tinta` | Biru tinta | `#3E5F90` | |
-| `teal` | Teal | `#006A6A` | |
-| `zaitun` | Zaitun | `#4C662B` | |
-| `bata` | Bata | `#8F4C38` | |
-| `grafit` | Grafit | `#5E5E66` | kroma rendah |
-| `merah` | Merah arsip | `#990000` | |
-| `custom` | Kustom | rona pilihan | kroma 48, tone 45 |
+Sejak `design/tokens`, ketiga aplikasi memakai **daftar palet yang sama dan tabel warna tetap yang sama**
+(`design/tokens/.../Palettes.kt`, 36 peran per mode). Id lama Archive tetap dikenali dan disimpan ulang dengan id bersama.
+
+| id (id lama) | Nama | Catatan |
+|---|---|---|
+| `dynamic` | Wallpaper | Android 12+ (`dynamicLight/DarkColorScheme`). Tanpa warna wallpaper (Android 10–11): **Biru tinta**, sama di semua aplikasi |
+| `ink` (`tinta`) | Biru tinta | |
+| `keqing` | **Ungu Keqing** | **Bawaan Archive.** Sama persis dengan materialBoard/materialVault (tabel di bawah) |
+| `teal` | Teal | |
+| `olive` (`zaitun`) | Zaitun | |
+| `brick` (`bata`) | Bata | |
+| `graphite` (`grafit`) | Grafit | |
+| `merah` | Merah arsip | sekarang juga ada di materialBoard dan materialVault |
+| `custom` | Kustom | slider rona → warna benih tone 40, kroma 48 → algoritma Kustom yang sama dengan materialBoard |
 
 **Ungu Keqing (dikunci):**
 
@@ -513,13 +525,13 @@ Bentuk: extraSmall 8, small 12, medium 20, large **28**, extraLarge 36 dp.
 | onSurface / onSurfaceVariant | `#1D1B20` / `#49454F` | `#E6E0E9` / `#CAC4CF` |
 | outline / outlineVariant | `#7A757F` / `#CAC4D0` | `#948F99` / `#49454F` |
 
-**Generator untuk palet lain** (`Tonal` di Palettes.kt): warna benih diubah ke CIE LCh. *Tone* = L* (0–100).
+**Generator Kustom** (`Tonal` di `design/tokens`): warna benih diubah ke CIE LCh. *Tone* = L* (0–100).
 Bila suatu tone tidak muat dalam sRGB, kroma diturunkan (pencarian biner 18 langkah) supaya rona tetap.
-- Primary: rona benih, kroma maks(benih, 36). Secondary: kroma 16. Tertiary: rona + 60°, kroma 26.
-  Neutral: kroma 4. Neutral variant: kroma 8 (Grafit memakai kroma jauh lebih rendah).
+- Primary: rona benih, kroma maks(benih, 40). Secondary: kroma 16. Tertiary: rona + 60°, kroma 28.
+  Neutral: kroma 4. Neutral variant: kroma 9.
 - Tone peran terang: P40/100/90/10; surface N98; container N100/96/94/92/90.
   Peran gelap: P80/20/30/90; surface N6; container N4/10/12/17/22.
-- Skema disimpan di cache per `id-dark`. Kustom memakai id `custom-<rona>`.
+- Palet bernama tidak dihitung lagi: tabelnya tetap (dibuat sekali oleh `tools/design/palettes.mjs`).
 
 **Hitam pekat:** di mode gelap, `background`, `surface`, `surfaceDim`, `containerLowest` = `#000000`;
 Low `#0C0C0E`, Container `#111114`, High `#18181C`, Highest `#222227` (supaya grup tetap terlihat).

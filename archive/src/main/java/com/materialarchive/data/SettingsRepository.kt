@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.materialforu.design.tokens.Palettes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -62,6 +63,8 @@ data class AppSettings(
     val motionSpeed: Int = 100,
     /** Persen, 0–85. */
     val motionBounce: Int = 45,
+    /** 0 penuh, 1 tenang (tanpa pantulan), 2 mati. Sama dengan materialBoard dan materialVault. */
+    val motionLevel: Int = 0,
     val haptics: Boolean = true,
     val readerMode: ReaderMode = ReaderMode.Scroll,
     val fontSize: Float = 18f,
@@ -86,6 +89,7 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
         val amoled = booleanPreferencesKey("amoled")
         val motionSpeed = intPreferencesKey("motion_speed")
         val motionBounce = intPreferencesKey("motion_bounce")
+        val motionLevel = intPreferencesKey("motion_level")
         val haptics = booleanPreferencesKey("haptics")
         val readerMode = stringPreferencesKey("reader_mode")
         val fontSize = floatPreferencesKey("font_size")
@@ -101,11 +105,13 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
         val d = AppSettings()
         return AppSettings(
             themeMode = (this[Keys.themeMode] ?: d.themeMode).coerceIn(0, 2),
-            palette = this[Keys.palette] ?: d.palette,
+            // id lama ("tinta", "zaitun", "bata", "grafit") menjadi id bersama dari design/tokens
+            palette = Palettes.canonicalId(this[Keys.palette] ?: d.palette),
             customHue = (this[Keys.customHue] ?: d.customHue).coerceIn(0f, 360f),
             amoled = this[Keys.amoled] ?: d.amoled,
             motionSpeed = (this[Keys.motionSpeed] ?: d.motionSpeed).coerceIn(40, 250),
             motionBounce = (this[Keys.motionBounce] ?: d.motionBounce).coerceIn(0, 85),
+            motionLevel = (this[Keys.motionLevel] ?: d.motionLevel).coerceIn(0, 2),
             haptics = this[Keys.haptics] ?: d.haptics,
             readerMode = ReaderMode.of(this[Keys.readerMode]),
             fontSize = (this[Keys.fontSize] ?: d.fontSize).coerceIn(14f, 28f),
@@ -144,6 +150,7 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
     fun setAmoled(v: Boolean) = set(Keys.amoled, v)
     fun setMotionSpeed(v: Int) = set(Keys.motionSpeed, v.coerceIn(40, 250))
     fun setMotionBounce(v: Int) = set(Keys.motionBounce, v.coerceIn(0, 85))
+    fun setMotionLevel(v: Int) = set(Keys.motionLevel, v.coerceIn(0, 2))
     fun setHaptics(v: Boolean) = set(Keys.haptics, v)
     fun setReaderMode(v: ReaderMode) = set(Keys.readerMode, v.key)
     fun setFontSize(v: Float) = set(Keys.fontSize, v.coerceIn(14f, 28f))

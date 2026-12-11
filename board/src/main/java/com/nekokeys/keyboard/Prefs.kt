@@ -81,7 +81,8 @@ class Prefs(context: Context) : ThemePrefs, MotionPrefs {
     var jaNextWord: Boolean // after a commit, suggest words that followed it before
         get() = b("jaNextWord", true)
         set(v) = put("jaNextWord", v)
-    var haptics: Boolean
+    /** Haptic feedback on keys and in the app (switches, button groups, sliders). */
+    override var haptics: Boolean
         get() = b("haptics", true)
         set(v) = put("haptics", v)
     var numberRow: Boolean

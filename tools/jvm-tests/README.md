@@ -1,13 +1,30 @@
 # Tes logika di JVM (tanpa HP)
 Menguji tata letak, autocorrect, glide typing, kamus, penyimpanan clipboard dan data belajar memakai
-Context palsu. Butuh `kotlinc` 1.9.x dan `android.jar` (API 34).
+Context palsu. Butuh `kotlinc` (1.9 atau 2.x) dan `android.jar` (API 34 atau lebih baru).
 
-Komponen desain ada di modul `:design:view` sejak materialVault, jadi kompilasi itu dulu dan taruh di class path
-(`out` di perintah-perintah di bawah berarti `out:design:viewout`):
+**Semua tes cepat sekaligus** (yang juga dijalankan GitHub Actions di setiap push dan pull request):
 
-    kotlinc -no-stdlib -cp android.jar:kotlin-stdlib.jar -d mbuiout $(find design/view/src/main/java -name '*.kt')
-    kotlinc -no-stdlib -cp mbuiout:android.jar:kotlin-stdlib.jar -d out $(find board/src/main/java -name '*.kt')
-    kotlinc -no-stdlib -cp out:design:viewout:android.jar:kotlin-stdlib.jar -d testout tools/jvm-tests/Test.kt tools/jvm-tests/Test2.kt tools/jvm-tests/Test7.kt tools/jvm-tests/Test8.kt tools/jvm-tests/Test10.kt
+    sh tools/jvm-tests/run_ci.sh path/ke/android.jar path/ke/kotlin-stdlib.jar
+
+## design/tokens (Test28)
+
+Kotlin murni, tidak butuh android.jar. Memastikan 19 warna lama materialBoard tidak berubah, Keqing sama dengan milik
+materialArchive, id lama Archive (`tinta`, `zaitun`, …) tetap dikenali, kontras on-color ≥ 4,5:1 di semua palet dan di
+Kustom untuk setiap rona, pegas Compose sama dengan pegas Archive sebelumnya, dan level Tenang/Mati:
+
+    kotlinc -no-stdlib -cp kotlin-stdlib.jar -d tokensout $(find design/tokens/src/main/java -name '*.kt')
+    kotlinc -no-stdlib -cp tokensout:kotlin-stdlib.jar -d testout28 tools/jvm-tests/Test28.kt
+    java -cp testout28:tokensout:kotlin-stdlib.jar Test28Kt
+
+## materialBoard
+
+Komponen desain ada di modul `:design:view`, dan `:design:view` membaca `:design:tokens`, jadi kompilasi keduanya dulu
+dan taruh di class path (`out` di perintah-perintah di bawah berarti `out:mbuiout:tokensout`):
+
+    kotlinc -no-stdlib -cp kotlin-stdlib.jar -d tokensout $(find design/tokens/src/main/java -name '*.kt')
+    kotlinc -no-stdlib -cp tokensout:android.jar:kotlin-stdlib.jar -d mbuiout $(find design/view/src/main/java -name '*.kt')
+    kotlinc -no-stdlib -cp mbuiout:tokensout:android.jar:kotlin-stdlib.jar -d out $(find board/src/main/java -name '*.kt')
+    kotlinc -no-stdlib -cp out:mbuiout:tokensout:android.jar:kotlin-stdlib.jar -d testout tools/jvm-tests/Test.kt tools/jvm-tests/Test2.kt tools/jvm-tests/Test7.kt tools/jvm-tests/Test8.kt tools/jvm-tests/Test10.kt
     java -cp testout:out:android.jar:kotlin-stdlib.jar TestKt     # layout, autocorrect, glide
     java -cp testout:out:android.jar:kotlin-stdlib.jar Test2Kt    # clipboard + data belajar
     java -cp testout:out:android.jar:kotlin-stdlib.jar Test7Kt    # kamus: ukuran, memori, isi

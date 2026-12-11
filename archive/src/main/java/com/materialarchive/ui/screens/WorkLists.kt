@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ManageSearch
+import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -425,7 +425,7 @@ fun SearchScreen(onOpenWork: (Long) -> Unit) {
         emptyBeforeSearch = {
             item(key = "hint") {
                 MessagePanel(
-                    icon = Icons.Rounded.ManageSearch,
+                    icon = Icons.AutoMirrored.Rounded.ManageSearch,
                     title = "Cari di AO3",
                     message = "Ketik lalu tekan Cari di keyboard. Sintaks AO3 didukung, misalnya " +
                         "words>10000, complete:true, atau -angst untuk mengecualikan tag.",

@@ -68,7 +68,7 @@ and [vault/SECURITY.md](../vault/SECURITY.md).
   - Font: Google Sans Flex (OFL, subset to Latin, weight + roundness axes); kana/kanji use the phone's fonts
 - **Motion (springs everywhere):** keys squash and morph toward a pill, one preview bubble glides between keys,
   the suggestion pill slides and stretches, Japanese candidates slide in one after another, the space label rolls,
-  shift pops, palette changes spread in a circle. Global level (Penuh / Halus / Mati) plus **speed and bounce per
+  shift pops, palette changes spread in a circle. Global level (Penuh / Tenang / Mati) plus **speed and bounce per
   animation** in Settings › Gerak, with a live preview
   - Color wheel interface with hex code input
 - **Wallpaper Support:** Custom image backgrounds from device storage
@@ -263,7 +263,8 @@ See `NOTICE.md` for dictionary sources and licensing information.
 
 ### Build Variants
 - **Debug:** Full logging, unoptimized, debug-signed
-- **Release:** Optimized, debug-signed (suitable for beta testing)
+- **Release:** Optimized, signed with the shared release key (`mb.keystore`, see the root README) when it is configured,
+  otherwise debug-signed (suitable for beta testing)
 
 ### Custom Testing
 
@@ -285,8 +286,10 @@ adb shell dumpsys batterystats com.nekokeys.keyboard
 ```
 
 #### Logcat Monitoring
+materialBoard writes no log lines of its own (nothing about what you type). For crashes and system messages
+about the keyboard service:
 ```bash
-adb logcat | grep "NekoKeys\|NekoIME"
+adb logcat --pid=$(adb shell pidof com.nekokeys.keyboard)
 ```
 
 #### Performance Profiling
@@ -333,13 +336,14 @@ adb logcat | grep "NekoKeys\|NekoIME"
 - No gesture customization (hardcoded swipe actions)
 - No plugin system for additional dictionaries
 - No multi-user profile support
-- Learning data does not sync across devices
+- Learning data does not sync across devices and is never moved by a phone-to-phone transfer (by design)
 
 ### Planned Improvements
 - [ ] Customizable gesture mappings
 - [ ] Dictionary selection UI
-- [ ] Extended language support (Japanese, Korean, etc.)
-- [ ] Optional cloud backup (opt-in, end-to-end encrypted)
+- [ ] More languages (Korean, …); Japanese is done (see *Japanese Input* above)
+- [ ] Backup of learning data as an encrypted file you export and import yourself (like materialVault's `.mvlt`),
+      never a cloud service: materialBoard has no INTERNET permission
 - [ ] Sticker pack manager
 
 ---
@@ -355,7 +359,7 @@ This is a personal project, but feedback and bug reports are welcome. Please ope
 
 ## License
 
-See `LICENSE` and [`NOTICE.md`](../NOTICE.md) for licensing details.
+Apache License 2.0, see [`LICENSE`](../LICENSE). Third-party data and fonts: [`NOTICE.md`](../NOTICE.md).
 
 ---
 
@@ -368,7 +372,7 @@ See `LICENSE` and [`NOTICE.md`](../NOTICE.md) for licensing details.
 
 ## Changelog
 
-### v1.0-beta (Current)
+### v1.0.0-beta (Current, `versionName` 1.0.0-beta, tag `board-v1.0.0-beta`)
 - Initial beta release
 - Full dictionary support (EN 60K, ID 50K)
 - 7 themes + custom color engine

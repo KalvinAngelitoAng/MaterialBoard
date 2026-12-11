@@ -81,8 +81,7 @@ class LearnedDataActivity : Activity() {
         actionBar?.hide()
         predictor = Predictor.get(this)
         window.decorView.setBackgroundColor(BG)
-        window.statusBarColor = BG
-        window.navigationBarColor = BG
+        EdgeToEdge.barColors(window, BG, BG)
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(if (t.dark) 0 else light, light)
@@ -93,6 +92,7 @@ class LearnedDataActivity : Activity() {
             setPadding(dp(16), dp(8), dp(16), dp(12))
         }
         setContentView(root)
+        EdgeToEdge.padForSystemBars(root)
         root.addView(IconView(this, IconView.BACK, TEXT).apply { contentDescription = "Kembali"; setOnClickListener { finish() } },
             LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = -dp(8); topMargin = dp(8) })
         root.addView(TextView(this).apply {

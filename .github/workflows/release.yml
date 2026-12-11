@@ -1,0 +1,86 @@
+# Publishes one app to GitHub Releases when a tag board-v…, vault-v… or archive-v… is pushed, e.g.
+#     git tag board-v1.0.0-beta && git push origin board-v1.0.0-beta
+# The tag's version must equal that app's versionName. The APK is signed with the shared release key, which comes
+# from repository secrets (Settings → Secrets and variables → Actions):
+#     MB_KEYSTORE_BASE64   the keystore file, base64 (base64 -w0 mb.keystore)
+#     MB_STORE_PASSWORD, MB_KEY_ALIAS, MB_KEY_PASSWORD
+# Without them the job stops: a release is never debug-signed.
+name: Release
+
+on:
+  push:
+    tags:
+      - "board-v*"
+      - "vault-v*"
+      - "archive-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Which app
+        id: app
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          MODULE="${TAG%%-v*}"
+          VERSION="${TAG#*-v}"
+          case "$MODULE" in
+            board) NAME=materialBoard ;;
+            vault) NAME=materialVault ;;
+            archive) NAME=materialArchive ;;
+            *) echo "unknown app in tag $TAG"; exit 1 ;;
+          esac
+          DECLARED=$(grep -oE 'versionName = "[^"]+"' "$MODULE/build.gradle.kts" | cut -d'"' -f2)
+          if [ "$DECLARED" != "$VERSION" ]; then
+            echo "Tag says $VERSION but $MODULE/build.gradle.kts has versionName $DECLARED"; exit 1
+          fi
+          echo "module=$MODULE" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      # the runner image has the Android SDK; add the platform compileSdk needs
+      - name: Android SDK platform
+        run: sh .github/scripts/install-android-platform.sh
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Release key
+        env:
+          MB_KEYSTORE_BASE64: ${{ secrets.MB_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$MB_KEYSTORE_BASE64" ]; then echo "Secret MB_KEYSTORE_BASE64 is missing"; exit 1; fi
+          echo "$MB_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mb.keystore"
+          echo "MB_KEYSTORE=$RUNNER_TEMP/mb.keystore" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          MB_STORE_PASSWORD: ${{ secrets.MB_STORE_PASSWORD }}
+          MB_KEY_ALIAS: ${{ secrets.MB_KEY_ALIAS }}
+          MB_KEY_PASSWORD: ${{ secrets.MB_KEY_PASSWORD }}
+        run: ./gradlew :${{ steps.app.outputs.module }}:assembleRelease
+
+      - name: Check the signature is the release key
+        run: |
+          APK=$(ls ${{ steps.app.outputs.module }}/build/outputs/apk/release/*.apk | head -n 1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          if grep -q "CN=Android Debug" "$RUNNER_TEMP/certs.txt"; then echo "APK is debug-signed"; exit 1; fi
+          cp "$APK" "$RUNNER_TEMP/${{ steps.app.outputs.name }}-${{ steps.app.outputs.version }}.apk"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""
+          case "${{ steps.app.outputs.version }}" in *-*) PRE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/${{ steps.app.outputs.name }}-${{ steps.app.outputs.version }}.apk" \
+            --title "${{ steps.app.outputs.name }} ${{ steps.app.outputs.version }}" --generate-notes $PRE

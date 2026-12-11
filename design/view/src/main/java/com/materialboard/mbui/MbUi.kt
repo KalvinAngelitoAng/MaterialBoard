@@ -16,6 +16,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.materialforu.design.tokens.Springs
 
 /*
  * materialBoard's Material 3 Expressive widgets, drawn by hand (no libraries). Every state change is a spring from
@@ -102,7 +103,15 @@ abstract class MbView(context: Context) : View(context) {
         c.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2f, tp)
     }
 
-    protected fun haptic() = performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+    protected fun haptic() { if (Haptics.enabled) performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
+}
+
+/**
+ * The kit's haptic ticks (switch, button group, slider) follow the app's "Getaran" setting, like materialArchive.
+ * [Motion.load] sets it from [MotionPrefs.haptics].
+ */
+object Haptics {
+    @Volatile var enabled = Springs.DEFAULT_HAPTICS
 }
 
 /** M3 Expressive switch: 52×32 dp track, the handle grows from 16 to 24 dp when on (28 while pressed) and shows a check. */
@@ -332,7 +341,7 @@ class MbSlider(context: Context, private val lo: Int, private val hi: Int, priva
         pos.to(f, "keyDown")
         if (v != value) {
             value = v
-            if ((v - lo) % max(1, (hi - lo) / 20) == 0) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            if (Haptics.enabled && (v - lo) % max(1, (hi - lo) / 20) == 0) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             onChange?.invoke(v, final)
         }
     }

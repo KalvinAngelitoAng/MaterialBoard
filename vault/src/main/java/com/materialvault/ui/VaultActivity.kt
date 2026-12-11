@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import com.materialboard.mbui.EdgeToEdge
 import com.materialboard.mbui.KbTheme
 import com.materialboard.mbui.Motion
 import com.materialboard.mbui.themeOf
@@ -51,8 +52,9 @@ abstract class VaultActivity : Activity() {
     open fun onLockChanged(open: Boolean) {}
 
     protected fun applyWindowColors(bg: Int = t.surface) {
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
+        // Android 15+ ignores the two bar colors and draws the window behind the bars: the decor background shows there
+        window.decorView.setBackgroundColor(bg)
+        EdgeToEdge.barColors(window, bg, bg)
         if (Build.VERSION.SDK_INT >= 30) {
             val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(if (t.dark) 0 else light, light)
