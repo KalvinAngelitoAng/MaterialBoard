@@ -12,7 +12,7 @@ fun secret(prop: String, env: String): String? = localProps.getProperty(prop) ?:
 
 android {
     namespace = "com.materialvault"
-    compileSdk = 37
+    compileSdk = libs.versions.compileSdk.get().toInt()
     defaultConfig {
         applicationId = "com.materialvault"
         minSdk = 30          // inline suggestions, BiometricPrompt authenticators, Keystore auth parameters

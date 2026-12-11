@@ -1,15 +1,15 @@
-// Plugin versions for every module, in one place.
+// Plugin versions for every module come from gradle/libs.versions.toml (the one place for every version).
 // AGP 9 has Kotlin built in: do NOT add org.jetbrains.kotlin.android to any module.
 plugins {
-    id("com.android.application") version "9.2.1" apply false
-    id("com.android.library") version "9.2.1" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.3.10" apply false
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.compose) apply false
 }
 
 // :board and :vault promise "no third-party code, no network". Every build of them runs this check first,
 // so the promise cannot break silently when they share a repo with apps that do use libraries.
 val zeroDependencyApps = setOf("board", "vault")
-val allowedProjects = setOf(":design:view")
+val allowedProjects = setOf(":design:tokens", ":design:view")
 val allowedGroups = setOf("org.jetbrains.kotlin")   // the Kotlin standard library, added by the Kotlin plugin
 
 subprojects {

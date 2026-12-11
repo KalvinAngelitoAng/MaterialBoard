@@ -31,5 +31,9 @@ include(":vault")
 include(":archive")
 
 // Shared design system.
-//   :design:view  Material 3 Expressive kit for Android Views (used by :board and :vault)
+//   :design:tokens   palettes, tonal algorithm, springs, shapes, type scale, font: plain Kotlin, the single source
+//   :design:view     Material 3 Expressive kit for Android Views (used by :board and :vault), reads tokens
+//   :design:compose  Material 3 Expressive kit for Jetpack Compose (used by :archive), reads tokens
+include(":design:tokens")
 include(":design:view")
+include(":design:compose")

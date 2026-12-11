@@ -57,6 +57,8 @@ import com.materialarchive.ui.components.SectionLabel
 import com.materialarchive.ui.components.SpringPreview
 import com.materialarchive.ui.components.SwitchRow
 import com.materialarchive.ui.theme.Palettes
+import com.materialforu.design.tokens.Level
+import com.materialforu.design.tokens.SpringKind
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -195,7 +197,22 @@ fun SettingsScreen(onLogin: () -> Unit) {
 
         // ---------- Gerak ----------
         item(key = "motionLabel") { SectionLabel("Gerak & sentuhan") }
-        item(key = "motion") {
+        item(key = "motionLevel") {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                ConnectedButtonGroup(
+                    options = Level.entries.map { it.label },
+                    selected = settings.motionLevel,
+                    onSelect = { repo.setMotionLevel(it) },
+                )
+                Text(
+                    "Tenang: tanpa pantulan. Mati: untuk yang sensitif gerak.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp),
+                )
+            }
+        }
+        if (settings.motionLevel != Level.Off.ordinal) item(key = "motion") {
             var speed by remember(settings.motionSpeed) { mutableFloatStateOf(settings.motionSpeed.toFloat()) }
             var bounce by remember(settings.motionBounce) { mutableFloatStateOf(settings.motionBounce.toFloat()) }
             Column(Modifier.padding(horizontal = 20.dp)) {
@@ -207,7 +224,7 @@ fun SettingsScreen(onLogin: () -> Unit) {
                 ExpressiveSlider(
                     value = speed,
                     onValueChange = { speed = it },
-                    valueRange = 40f..250f,
+                    valueRange = SpringKind.SPEED_MIN.toFloat()..SpringKind.SPEED_MAX.toFloat(),
                     step = 10f,
                     onValueChangeFinished = { repo.setMotionSpeed(speed.roundToInt()) },
                 )
@@ -220,7 +237,7 @@ fun SettingsScreen(onLogin: () -> Unit) {
                 ExpressiveSlider(
                     value = bounce,
                     onValueChange = { bounce = it },
-                    valueRange = 0f..85f,
+                    valueRange = SpringKind.BOUNCE_MIN.toFloat()..SpringKind.BOUNCE_MAX.toFloat(),
                     step = 5f,
                     onValueChangeFinished = { repo.setMotionBounce(bounce.roundToInt()) },
                 )

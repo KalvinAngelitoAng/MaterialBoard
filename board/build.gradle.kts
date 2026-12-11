@@ -11,7 +11,7 @@ fun secret(prop: String, env: String): String? = localProps.getProperty(prop) ?:
 
 android {
     namespace = "com.nekokeys.keyboard"
-    compileSdk = 37
+    compileSdk = libs.versions.compileSdk.get().toInt()
     defaultConfig {
         applicationId = "com.nekokeys.keyboard"
         minSdk = 29

@@ -1,20 +1,17 @@
 package com.materialboard.mbui
 
+import com.materialforu.design.tokens.Level
+import com.materialforu.design.tokens.SpringKind
+import com.materialforu.design.tokens.Springs
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.max
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Every animation in materialBoard is a spring (Material 3 Expressive motion): it starts from wherever the value is,
- * with whatever speed it has, so a new key press can interrupt an old one without a jump.
+ * Every animation in materialBoard and materialVault is a spring (Material 3 Expressive motion): it starts from
+ * wherever the value is, with whatever speed it has, so a new key press can interrupt an old one without a jump.
  *
- * Each spring has a base stiffness k and damping ratio z. The user tunes two things per animation:
- *   speed  (40..250 %): stiffness scales with speed², so the settle time scales with 1/speed
- *   bounce (0..85 %):   damping ratio = 1 - bounce (0 % = no overshoot at all)
- * plus a global level: full, calm (no overshoot anywhere) or off (values jump to the end).
+ * The kinds, their base stiffness and damping, the speed and bounce ranges and the three levels (full, calm, off) all
+ * come from :design:tokens ([Springs]); this object only caches what the user tuned.
  */
 /** The motion settings [Motion.load] reads (implemented by each app's settings). */
 interface MotionPrefs {
@@ -27,26 +24,17 @@ interface MotionPrefs {
 }
 
 object Motion {
-    class Spec(val key: String, val label: String, val k: Float, val z: Float) {
-        val defaultBounce get() = Math.round((1f - z) * 100f)
-    }
-
-    val SPECS = listOf(
-        Spec("keyDown", "Tombol ditekan", 700f, 0.53f),
-        Spec("keyUp", "Tombol dilepas", 380f, 0.41f),
-        Spec("bubble", "Gelembung huruf", 600f, 0.53f),
-        Spec("pill", "Pil saran", 520f, 0.66f),
-        Spec("cand", "Kandidat 日本語", 520f, 0.66f),
-        Spec("lang", "Ganti bahasa di spasi", 420f, 0.59f),
-        Spec("caps", "Shift & capslock", 500f, 0.49f),
-        Spec("ui", "Tombol & switch di aplikasi", 450f, 0.62f)
-    )
-    fun spec(key: String) = SPECS.first { it.key == key }
+    /** The kinds the user can tune one by one (materialBoard's motion page), from tokens. */
+    val SPECS: List<SpringKind> get() = Springs.keyboard
+    fun spec(key: String): SpringKind = Springs.kind(key)
 
     const val FULL = 0; const val CALM = 1; const val OFF = 2
+    /** Labels of the three levels, the same in every app: Penuh, Tenang, Mati. */
+    val LEVEL_LABELS: List<String> get() = Level.entries.map { it.label }
 
     @Volatile var level = FULL
         private set
+    private val tokenLevel get() = Level.of(level)
     private val kCache = HashMap<String, Float>()
     private val dCache = HashMap<String, Float>()
     private var stamp = Int.MIN_VALUE
@@ -58,47 +46,29 @@ object Motion {
         stamp = s
         level = p.motionLevel.coerceIn(0, 2)
         for (sp in SPECS) {
-            val speed = p.motionSpeed(sp.key).coerceIn(40, 250)
-            val bounce = p.motionBounce(sp.key, sp.defaultBounce).coerceIn(0, 85)
+            val speed = p.motionSpeed(sp.key).coerceIn(SpringKind.SPEED_MIN, SpringKind.SPEED_MAX)
+            val bounce = p.motionBounce(sp.key, sp.defaultBounce).coerceIn(SpringKind.BOUNCE_MIN, SpringKind.BOUNCE_MAX)
             val (k, d) = params(sp.k, speed, bounce)
             kCache[sp.key] = k; dCache[sp.key] = d
         }
     }
 
     /** Stiffness and damping for a base stiffness, speed % and bounce %. */
-    fun params(baseK: Float, speed: Int, bounce: Int): Pair<Float, Float> {
-        val k = baseK * (speed / 100f) * (speed / 100f)
-        val z = max(0.08f, 1f - bounce / 100f)
-        return k to 2f * z * sqrt(k)
-    }
+    fun params(baseK: Float, speed: Int, bounce: Int): Pair<Float, Float> = Springs.params(baseK, speed, bounce)
 
     fun k(key: String) = kCache[key] ?: spec(key).k
     /** Damping, with the global level applied (calm = never below critical damping). */
     fun d(key: String): Float {
         val k = k(key)
         val d = dCache[key] ?: (2f * spec(key).z * sqrt(k))
-        return if (level == CALM) max(d, 2.05f * sqrt(k)) else d
+        return Springs.dampingFor(tokenLevel, k, d)
     }
 
     /** Value of a spring released at 0 toward 1 after [t] seconds (closed form; used for staggered entrances). */
-    fun stepResponse(t: Float, k: Float, d: Float): Float {
-        if (t <= 0f) return 0f
-        if (level == OFF) return 1f
-        val w = sqrt(k); val z = d / (2f * w)
-        return if (z < 1f) {
-            val wd = w * sqrt(1f - z * z)
-            1f - exp(-z * w * t) * (cos(wd * t) + z * w / wd * sin(wd * t))
-        } else {
-            1f - exp(-w * t) * (1f + w * t)          // critically damped (or slower): no overshoot
-        }
-    }
+    fun stepResponse(t: Float, k: Float, d: Float): Float = Springs.stepResponse(t, k, d, tokenLevel)
 
     /** How long until [stepResponse] is within 0.2 % of 1 (for knowing when to stop redrawing). */
-    fun settleTime(k: Float, d: Float): Float {
-        if (level == OFF) return 0f
-        val w = sqrt(k); val z = (d / (2f * w)).coerceAtMost(1f)
-        return (6.2f / (z * w)).coerceIn(0.05f, 3f)
-    }
+    fun settleTime(k: Float, d: Float): Float = Springs.settleTime(k, d, tokenLevel)
 }
 
 /**

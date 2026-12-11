@@ -79,6 +79,7 @@ import com.materialarchive.ui.theme.SansFlexRounded
 import com.materialarchive.ui.theme.Weight650
 import com.materialarchive.ui.theme.bouncy
 import com.materialarchive.ui.theme.rememberTick
+import com.materialforu.design.tokens.Shapes
 import com.materialarchive.ui.theme.snappy
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -168,9 +169,9 @@ fun Modifier.pressable(
 // Grup baris tersambung
 // =====================================================================
 
-val GroupOuterCorner = 28.dp
-val GroupInnerCorner = 4.dp
-val GroupGap = 2.dp
+val GroupOuterCorner = Shapes.ROW_GROUP_OUTER.dp
+val GroupInnerCorner = Shapes.ROW_GROUP_INNER.dp
+val GroupGap = Shapes.ROW_GROUP_GAP.dp
 
 /** Sudut luar 28 dp di ujung grup, 4 dp di antara baris. */
 fun groupShape(index: Int, count: Int, outer: Dp = GroupOuterCorner, inner: Dp = GroupInnerCorner): Shape {

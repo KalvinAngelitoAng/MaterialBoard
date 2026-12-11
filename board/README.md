@@ -68,7 +68,7 @@ and [vault/SECURITY.md](../vault/SECURITY.md).
   - Font: Google Sans Flex (OFL, subset to Latin, weight + roundness axes); kana/kanji use the phone's fonts
 - **Motion (springs everywhere):** keys squash and morph toward a pill, one preview bubble glides between keys,
   the suggestion pill slides and stretches, Japanese candidates slide in one after another, the space label rolls,
-  shift pops, palette changes spread in a circle. Global level (Penuh / Halus / Mati) plus **speed and bounce per
+  shift pops, palette changes spread in a circle. Global level (Penuh / Tenang / Mati) plus **speed and bounce per
   animation** in Settings › Gerak, with a live preview
   - Color wheel interface with hex code input
 - **Wallpaper Support:** Custom image backgrounds from device storage

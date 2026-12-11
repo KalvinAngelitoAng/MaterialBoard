@@ -1,6 +1,7 @@
 package com.nekokeys.keyboard
 
 import com.materialboard.mbui.*
+import com.materialforu.design.tokens.SpringKind
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -416,7 +417,7 @@ class SettingsActivity : Activity() {
         val tiles = listOf(
             Tile(IconView.PALETTE, "Tampilan", "Warna, bentuk", t.primaryContainer, t.onPrimaryContainer, 12, 0.05f, LOOK),
             Tile(IconView.GLOBE, "Bahasa", LANGS[prefs.language.coerceIn(0, 3)], t.tertiaryContainer, t.onTertiaryContainer, 4, 0.12f, LANG),
-            Tile(IconView.MOTION, "Gerak", arrayOf("Penuh", "Halus", "Mati")[prefs.motionLevel.coerceIn(0, 2)], t.secondaryContainer, t.onSecondaryContainer, -1, 0f, MOTION),
+            Tile(IconView.MOTION, "Gerak", Motion.LEVEL_LABELS[prefs.motionLevel.coerceIn(0, 2)], t.secondaryContainer, t.onSecondaryContainer, -1, 0f, MOTION),
             Tile(IconView.LOCK, "Privasi", if (prefs.incognito) "Incognito" else "Belajar", t.surfaceHighest, t.onSurface, 0, 0f, PRIVACY))
         for (r in 0..1) {
             val rowL = LinearLayout(this)
@@ -499,7 +500,7 @@ class SettingsActivity : Activity() {
         sectionLabel(col, "Tampilan")
         Group(col).apply {
             add(row("Tema & tombol", paletteName(), IconView.PALETTE, chevron()) { go(LOOK) })
-            add(row("Gerak", arrayOf("Penuh", "Halus", "Mati")[prefs.motionLevel.coerceIn(0, 2)], IconView.MOTION, chevron()) { go(MOTION) })
+            add(row("Gerak", Motion.LEVEL_LABELS[prefs.motionLevel.coerceIn(0, 2)], IconView.MOTION, chevron()) { go(MOTION) })
             add(row("Mode satu tangan", if (prefs.oneHand) "Aktif" else "Mati", IconView.ONEHAND, chevron()) { go(ONEHAND) })
         }.done()
         sectionLabel(col, "Lainnya")
@@ -586,8 +587,8 @@ class SettingsActivity : Activity() {
 
         sectionLabel(col, "Gerak")
         Group(col).apply {
-            add(groupRow("Tingkat gerak", "Halus: tanpa pantulan. Mati: untuk yang sensitif gerak.",
-                buttonGroup(listOf("Penuh", "Halus", "Mati"), prefs.motionLevel.coerceIn(0, 2)) { prefs.motionLevel = it; bumpMotion() }))
+            add(groupRow("Tingkat gerak", "Tenang: tanpa pantulan. Mati: untuk yang sensitif gerak.",
+                buttonGroup(Motion.LEVEL_LABELS, prefs.motionLevel.coerceIn(0, 2)) { prefs.motionLevel = it; bumpMotion() }))
             add(row("Atur tiap gerak", "Kecepatan dan pantulan per animasi", IconView.MOTION, chevron()) { go(MOTION) })
         }.done()
         return sv
@@ -605,7 +606,7 @@ class SettingsActivity : Activity() {
         tryField(col, "Atau coba dengan keyboard asli di sini…")
         sectionLabel(col, "Tingkat gerak")
         Group(col).apply {
-            add(groupRow("Semua animasi", null, buttonGroup(listOf("Penuh", "Halus", "Mati"), prefs.motionLevel.coerceIn(0, 2)) { prefs.motionLevel = it; bumpMotion() }))
+            add(groupRow("Semua animasi", null, buttonGroup(Motion.LEVEL_LABELS, prefs.motionLevel.coerceIn(0, 2)) { prefs.motionLevel = it; bumpMotion() }))
         }.done()
         sectionLabel(col, "Atur tiap gerak")
         for (spec in Motion.SPECS) {
@@ -614,8 +615,8 @@ class SettingsActivity : Activity() {
             val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             head.addView(text(spec.label, 16f, 600, t.onSurface), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             box.addView(head)
-            val speedRow = sliderLine("Kecepatan", 40, 250, " %", prefs.motionSpeed(spec.key)) { v -> prefs.setMotion(spec.key, v, prefs.motionBounce(spec.key, spec.defaultBounce)); bumpMotion() }
-            val bounceRow = sliderLine("Pantulan", 0, 85, " %", prefs.motionBounce(spec.key, spec.defaultBounce)) { v -> prefs.setMotion(spec.key, prefs.motionSpeed(spec.key), v); bumpMotion() }
+            val speedRow = sliderLine("Kecepatan", SpringKind.SPEED_MIN, SpringKind.SPEED_MAX, " %", prefs.motionSpeed(spec.key)) { v -> prefs.setMotion(spec.key, v, prefs.motionBounce(spec.key, spec.defaultBounce)); bumpMotion() }
+            val bounceRow = sliderLine("Pantulan", SpringKind.BOUNCE_MIN, SpringKind.BOUNCE_MAX, " %", prefs.motionBounce(spec.key, spec.defaultBounce)) { v -> prefs.setMotion(spec.key, prefs.motionSpeed(spec.key), v); bumpMotion() }
             head.addView(button("Reset", 2) {
                 prefs.resetMotion(spec.key); bumpMotion()
                 (speedRow.getChildAt(1) as MbSlider).setValue(100, true); (speedRow.getChildAt(2) as TextView).text = "100 %"

@@ -1,11 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Release signing: the same key as materialBoard and materialVault, kept outside the repo. Values come from
+// local.properties or the environment, never from a committed file:
+//   mb.keystore=/path/to/release.jks  mb.storePassword=…  mb.keyAlias=…  mb.keyPassword=…
+//   (or MB_KEYSTORE, MB_STORE_PASSWORD, MB_KEY_ALIAS, MB_KEY_PASSWORD). Without them the release build uses the debug key.
+val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+fun secret(prop: String, env: String): String? = localProps.getProperty(prop) ?: System.getenv(env)
+
 android {
     namespace = "com.materialarchive"
-    compileSdk = 37
+    compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
         applicationId = "com.materialarchive"
@@ -13,6 +22,16 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        val ks = secret("mb.keystore", "MB_KEYSTORE")
+        if (ks != null) create("release") {
+            storeFile = file(ks)
+            storePassword = secret("mb.storePassword", "MB_STORE_PASSWORD")
+            keyAlias = secret("mb.keyAlias", "MB_KEY_ALIAS")
+            keyPassword = secret("mb.keyPassword", "MB_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -23,9 +42,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Ditandatangani kunci debug supaya APK rilis langsung bisa dipasang.
-            // Untuk distribusi, ganti dengan signingConfig milik sendiri.
-            signingConfig = signingConfigs.getByName("debug")
+            // your release key when configured; otherwise the debug key so the optimized build installs directly
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -62,25 +80,18 @@ kotlin {
     }
 }
 
+// Versions: gradle/libs.versions.toml. Compose, Material 3 and the icons come in through :design:compose.
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
-    implementation(composeBom)
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.animation:animation")
-    implementation("androidx.compose.material3:material3:1.5.0")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    implementation("androidx.graphics:graphics-shapes:1.0.1")
+    implementation(project(":design:compose"))
+    implementation(libs.graphics.shapes)
 
-    implementation("androidx.activity:activity-compose:1.11.0")
-    implementation("androidx.navigation:navigation-compose:2.9.5")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation("androidx.datastore:datastore-preferences:1.1.7")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation(libs.activity.compose)
+    implementation(libs.navigation.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.datastore.preferences)
+    implementation(libs.kotlinx.coroutines.android)
 
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.jsoup:jsoup:1.21.2")
-
+    implementation(libs.okhttp)
+    implementation(libs.jsoup)
 }
