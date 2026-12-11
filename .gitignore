@@ -44,3 +44,7 @@ update/
 # Signing (never commit)
 *.jks
 *.keystore
+
+# Old folders from before the restructure (only stale builds). Delete them locally; never commit them.
+/app/
+/mbui/

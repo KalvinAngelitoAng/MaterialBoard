@@ -12,9 +12,13 @@
         </intent>
     </queries>
 
+    <!-- No cloud backup. A phone-to-phone transfer carries the library and settings but never the AO3 session
+         cookie (see res/xml/data_extraction_rules.xml). -->
     <application
         android:name=".ArchiveApp"
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
