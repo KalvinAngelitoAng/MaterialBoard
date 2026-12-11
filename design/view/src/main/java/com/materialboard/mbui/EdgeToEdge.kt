@@ -2,6 +2,7 @@ package com.materialboard.mbui
 
 import android.os.Build
 import android.view.View
+import android.view.Window
 import android.view.WindowInsets
 
 /**
@@ -13,6 +14,14 @@ import android.view.WindowInsets
 object EdgeToEdge {
     /** Is this window drawn edge to edge (Android 15+, the apps target 35+)? */
     val active: Boolean get() = Build.VERSION.SDK_INT >= 35
+
+    /** Status and navigation bar colors, on Android 14 and older only (15+ ignores them; the APIs are deprecated). */
+    @Suppress("DEPRECATION")
+    fun barColors(window: Window, status: Int, navigation: Int) {
+        if (Build.VERSION.SDK_INT >= 35) return
+        window.statusBarColor = status
+        window.navigationBarColor = navigation
+    }
 
     /**
      * Pads [view] (on top of its own padding) by the system bars and the display cutout, and its bottom by the

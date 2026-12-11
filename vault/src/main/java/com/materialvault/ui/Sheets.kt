@@ -34,10 +34,7 @@ abstract class SheetActivity : VaultActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (android.os.Build.VERSION.SDK_INT < 35) {     // Android 15+: edge to edge, the sheet pads itself below
-            @Suppress("DEPRECATION") window.statusBarColor = Color.TRANSPARENT
-            @Suppress("DEPRECATION") window.navigationBarColor = t.surfaceContainer
-        }
+        EdgeToEdge.barColors(window, Color.TRANSPARENT, t.surfaceContainer)   // Android 15+: the sheet pads itself below
         val root = FrameLayout(this).apply {
             setBackgroundColor(0x66000000)
             setOnClickListener { cancel() }
