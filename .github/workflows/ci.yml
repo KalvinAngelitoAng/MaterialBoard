@@ -31,10 +31,7 @@ jobs:
 
       # the runner image has the Android SDK; add the platform compileSdk needs
       - name: Android SDK platform
-        run: |
-          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
-          yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "platforms;android-$(grep -E '^compileSdk' gradle/libs.versions.toml | grep -oE '[0-9]+')" > /dev/null
+        run: sh .github/scripts/install-android-platform.sh
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -67,12 +64,7 @@ jobs:
           java-version: 21
 
       - name: Android SDK platform (android.jar)
-        run: |
-          API=$(grep -E '^compileSdk' gradle/libs.versions.toml | grep -oE '[0-9]+')
-          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
-          yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "platforms;android-$API" > /dev/null
-          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-$API/android.jar" >> "$GITHUB_ENV"
+        run: echo "ANDROID_JAR=$(sh .github/scripts/install-android-platform.sh)" >> "$GITHUB_ENV"
 
       - name: Kotlin compiler (same version as the build)
         run: |
