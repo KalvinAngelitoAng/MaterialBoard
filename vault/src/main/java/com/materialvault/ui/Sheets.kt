@@ -48,6 +48,7 @@ abstract class SheetActivity : VaultActivity() {
             isClickable = true      // taps on the sheet do not reach the scrim
         }
         scroll.addView(sheet)
+        EdgeToEdge.padForSystemBars(sheet, top = false)   // Android 15+: the sheet's surface reaches under the nav bar
         root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(root)
     }

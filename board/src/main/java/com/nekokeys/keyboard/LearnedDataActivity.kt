@@ -93,6 +93,7 @@ class LearnedDataActivity : Activity() {
             setPadding(dp(16), dp(8), dp(16), dp(12))
         }
         setContentView(root)
+        EdgeToEdge.padForSystemBars(root)
         root.addView(IconView(this, IconView.BACK, TEXT).apply { contentDescription = "Kembali"; setOnClickListener { finish() } },
             LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = -dp(8); topMargin = dp(8) })
         root.addView(TextView(this).apply {

@@ -68,6 +68,7 @@ class MainActivity : VaultActivity() {
         super.onCreate(savedInstanceState)
         host = FrameLayout(this)
         setContentView(host)
+        EdgeToEdge.padForSystemBars(host)            // Android 15+: pages stay clear of the status bar, nav bar and keyboard
         applyWindowColors()
         goRoot()
     }

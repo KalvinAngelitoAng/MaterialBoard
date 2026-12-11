@@ -13,11 +13,14 @@
         </intent>
     </queries>
 
-    <!-- allowBackup=false + dataExtractionRules that exclude everything: the vault never goes to Google backup,
+    <!-- enableOnBackInvokedCallback=false: the pages are an in-app stack driven by onBackPressed(); from targetSdk 36
+         Android 16 would stop calling it. Remove after moving the stack to OnBackInvokedCallback.
+         allowBackup=false + dataExtractionRules that exclude everything: the vault never goes to Google backup,
          adb backup or a device-to-device transfer. Backups are only the user's own encrypted exports. -->
     <application
         android:name=".VaultApp"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"

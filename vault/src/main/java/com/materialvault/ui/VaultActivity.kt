@@ -51,6 +51,8 @@ abstract class VaultActivity : Activity() {
     open fun onLockChanged(open: Boolean) {}
 
     protected fun applyWindowColors(bg: Int = t.surface) {
+        // Android 15+ ignores the two bar colors and draws the window behind the bars: the decor background shows there
+        window.decorView.setBackgroundColor(bg)
         window.statusBarColor = bg
         window.navigationBarColor = bg
         if (Build.VERSION.SDK_INT >= 30) {

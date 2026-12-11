@@ -1,0 +1,85 @@
+# Builds the three apps, keeps materialBoard and materialVault zero-dependency and offline, and runs the JVM tests,
+# on every push to main and on every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # gradle/gradle-daemon-jvm.properties asks for a JDK 25 daemon
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK platform
+        run: sdkmanager --install "platforms;android-$(grep -E '^compileSdk' gradle/libs.versions.toml | grep -oE '[0-9]+')" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Zero-dependency and no-INTERNET check (Board, Vault)
+        run: ./gradlew :board:checkZeroDependency :vault:checkZeroDependency
+
+      # release = R8 on, like the APKs users install; signed with the debug key here (no secrets in CI)
+      - name: Build Board, Vault and Archive
+        run: ./gradlew :board:assembleRelease :vault:assembleRelease :archive:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks-${{ github.sha }}
+          path: |
+            board/build/outputs/apk/release/*.apk
+            vault/build/outputs/apk/release/*.apk
+            archive/build/outputs/apk/release/*.apk
+          retention-days: 14
+
+  jvm-tests:
+    name: JVM tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK platform (android.jar)
+        run: |
+          API=$(grep -E '^compileSdk' gradle/libs.versions.toml | grep -oE '[0-9]+')
+          sdkmanager --install "platforms;android-$API" > /dev/null
+          echo "ANDROID_JAR=$ANDROID_SDK_ROOT/platforms/android-$API/android.jar" >> "$GITHUB_ENV"
+
+      - name: Kotlin compiler (same version as the build)
+        run: |
+          KV=$(grep -E '^kotlin = ' gradle/libs.versions.toml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          curl -fsSL -o "$RUNNER_TEMP/kotlinc.zip" "https://github.com/JetBrains/kotlin/releases/download/v$KV/kotlin-compiler-$KV.zip"
+          unzip -q "$RUNNER_TEMP/kotlinc.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
+
+      - name: Python packages for Test23's independent cross-check
+        run: pip install --quiet argon2-cffi cryptography
+
+      - name: Run tests
+        run: sh tools/jvm-tests/run_ci.sh "$ANDROID_JAR" "$KOTLIN_STDLIB"

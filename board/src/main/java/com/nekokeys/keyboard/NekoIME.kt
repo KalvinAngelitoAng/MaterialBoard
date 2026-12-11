@@ -238,6 +238,8 @@ class NekoIME : InputMethodService(), KeyboardView.Listener, ClipPanel.Host, Emo
         }
         side = buildSide()
         root = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
+        // Android 15+ (targetSdk 35+): the keyboard window reaches under the navigation bar; keep the keys above it
+        EdgeToEdge.padImeBottom(root)
         applyAll()
         return root
     }

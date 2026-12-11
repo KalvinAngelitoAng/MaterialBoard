@@ -72,6 +72,7 @@ class SettingsActivity : Activity() {
         t = themeOf(prefs)
         host = FrameLayout(this)
         setContentView(host)
+        EdgeToEdge.padForSystemBars(host)            // Android 15+: pages stay clear of the status bar, nav bar and keyboard
         savedInstanceState?.getStringArrayList("stack")?.let { if (it.isNotEmpty()) { stack.clear(); stack.addAll(it) } }
         applyWindow()
         show()
