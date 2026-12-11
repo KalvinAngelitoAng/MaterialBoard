@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Which app
         id: app
@@ -44,13 +44,16 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 25
-      - uses: android-actions/setup-android@v3
+      # the runner image has the Android SDK; add the platform compileSdk needs
       - name: Android SDK platform
-        run: sdkmanager --install "platforms;android-$(grep -E '^compileSdk' gradle/libs.versions.toml | grep -oE '[0-9]+')" > /dev/null
+        run: |
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-$(grep -E '^compileSdk' gradle/libs.versions.toml | grep -oE '[0-9]+')" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Release key
@@ -71,7 +74,7 @@ jobs:
       - name: Check the signature is the release key
         run: |
           APK=$(ls ${{ steps.app.outputs.module }}/build/outputs/apk/release/*.apk | head -n 1)
-          APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -n 1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           "$APKSIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
           if grep -q "CN=Android Debug" "$RUNNER_TEMP/certs.txt"; then echo "APK is debug-signed"; exit 1; fi
           cp "$APK" "$RUNNER_TEMP/${{ steps.app.outputs.name }}-${{ steps.app.outputs.version }}.apk"
