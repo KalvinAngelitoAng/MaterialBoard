@@ -19,7 +19,7 @@ object EdgeToEdge {
      * on-screen keyboard when that is taller. [top] = false leaves the status bar side alone (bottom sheets).
      */
     fun padForSystemBars(view: View, top: Boolean = true, ime: Boolean = true) {
-        if (!active) return
+        if (Build.VERSION.SDK_INT < 35) return
         val l = view.paddingLeft; val t = view.paddingTop; val r = view.paddingRight; val b = view.paddingBottom
         view.setOnApplyWindowInsetsListener { v, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -40,7 +40,7 @@ object EdgeToEdge {
      * keyboard's background still reaches the bottom edge.
      */
     fun padImeBottom(view: View) {
-        if (!active) return
+        if (Build.VERSION.SDK_INT < 35) return
         val b = view.paddingBottom
         view.setOnApplyWindowInsetsListener { v, insets ->
             val nav = insets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.captionBar())
