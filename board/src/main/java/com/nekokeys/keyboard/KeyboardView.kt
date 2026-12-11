@@ -353,7 +353,6 @@ class KeyboardView(context: Context) : View(context) {
                     if (k.weight < 2f) { ip.color = fg; Icons.spaceSym(c, cx, cy, dp(7f), ip) }
                     else drawSpaceLabel(c, cell, fg)
                 }
-                else -> {}
             }
             c.restore()
         }

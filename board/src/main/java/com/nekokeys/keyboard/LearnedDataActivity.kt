@@ -81,8 +81,10 @@ class LearnedDataActivity : Activity() {
         actionBar?.hide()
         predictor = Predictor.get(this)
         window.decorView.setBackgroundColor(BG)
-        window.statusBarColor = BG
-        window.navigationBarColor = BG
+        if (android.os.Build.VERSION.SDK_INT < 35) {     // Android 15+ draws edge to edge and ignores bar colors
+            @Suppress("DEPRECATION") window.statusBarColor = BG
+            @Suppress("DEPRECATION") window.navigationBarColor = BG
+        }
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(if (t.dark) 0 else light, light)

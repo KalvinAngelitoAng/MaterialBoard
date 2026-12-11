@@ -479,7 +479,7 @@ class MainActivity : VaultActivity() {
         return sv
     }
 
-    private fun fmt(t: Long): String = if (t <= 0) "-" else SimpleDateFormat("d MMM yyyy", Locale("id")).format(Date(t))
+    private fun fmt(t: Long): String = if (t <= 0) "-" else SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("id")).format(Date(t))
 
     private fun copySecret(id: String?, secret: String) {
         Clip.copy(this, secret, true, prefs.clipClearSeconds)

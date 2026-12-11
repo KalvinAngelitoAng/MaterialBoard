@@ -53,8 +53,10 @@ abstract class VaultActivity : Activity() {
     protected fun applyWindowColors(bg: Int = t.surface) {
         // Android 15+ ignores the two bar colors and draws the window behind the bars: the decor background shows there
         window.decorView.setBackgroundColor(bg)
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
+        if (Build.VERSION.SDK_INT < 35) {
+            @Suppress("DEPRECATION") window.statusBarColor = bg
+            @Suppress("DEPRECATION") window.navigationBarColor = bg
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(if (t.dark) 0 else light, light)

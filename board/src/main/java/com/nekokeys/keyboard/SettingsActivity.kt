@@ -119,8 +119,10 @@ class SettingsActivity : Activity() {
     private fun go(screen: String) { rememberScroll(); stack.add(screen); show() }
 
     private fun applyWindow() {
-        window.statusBarColor = t.surface
-        window.navigationBarColor = t.surface
+        if (Build.VERSION.SDK_INT < 35) {                // Android 15+ draws edge to edge and ignores bar colors
+            @Suppress("DEPRECATION") window.statusBarColor = t.surface
+            @Suppress("DEPRECATION") window.navigationBarColor = t.surface
+        }
         window.decorView.setBackgroundColor(t.surface)
         if (Build.VERSION.SDK_INT >= 30) {
             val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
