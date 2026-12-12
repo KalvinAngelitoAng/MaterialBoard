@@ -1,5 +1,7 @@
 package com.materialarchive.ui.screens
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -150,7 +150,7 @@ fun FandomsScreen(
 
                     filtered.isEmpty() -> item(key = "empty") {
                         MessagePanel(
-                            icon = Icons.Rounded.SearchOff,
+                            icon = Symbols.SearchOff.vector,
                             title = "Tidak ada yang cocok",
                             message = if (query.isBlank()) "Kategori ini belum punya fandom." else "Coba kata lain.",
                         )

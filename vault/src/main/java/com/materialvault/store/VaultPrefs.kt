@@ -1,5 +1,6 @@
 package com.materialvault.store
 
+import com.materialforu.design.tokens.Springs
 import android.content.Context
 import com.materialboard.mbui.MotionPrefs
 import com.materialboard.mbui.PALETTE_DYNAMIC
@@ -40,8 +41,16 @@ class VaultPrefs(context: Context) : ThemePrefs, MotionPrefs {
     override var haptics: Boolean
         get() = sp.getBoolean("haptics", true)
         set(v) = sp.edit().putBoolean("haptics", v).apply()
-    override fun motionSpeed(key: String) = 100
-    override fun motionBounce(key: String, def: Int) = def
+    /** One speed for every animation, % (40–250). */
+    var speed: Int
+        get() = sp.getInt("motionSpeed", Springs.DEFAULT_SPEED)
+        set(v) = sp.edit().putInt("motionSpeed", v).putInt("motionStamp", motionStamp + 1).apply()
+    /** One bounce for every animation, % (0–85); until the user moves the slider each animation keeps its own. */
+    var bounce: Int
+        get() = sp.getInt("motionBounce", Springs.DEFAULT_BOUNCE)
+        set(v) = sp.edit().putInt("motionBounce", v).putInt("motionStamp", motionStamp + 1).apply()
+    override fun motionSpeed(key: String) = speed
+    override fun motionBounce(key: String, def: Int) = if (sp.contains("motionBounce")) bounce else def
 
     // ---- lock
     /** Minutes of inactivity before locking; 0 = lock as soon as the app leaves the screen. Choices: 0, 1, 5, 15. */

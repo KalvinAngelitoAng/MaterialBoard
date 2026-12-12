@@ -1,5 +1,7 @@
 package com.materialarchive.ui.screens
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,18 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.Brush
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.TheaterComedy
-import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -113,16 +103,16 @@ class HomeVm(private val client: Ao3Client) : ViewModel() {
 fun mediumIcon(name: String): ImageVector {
     val n = name.lowercase()
     return when {
-        "anime" in n -> Icons.Rounded.AutoAwesome
-        "book" in n || "literature" in n -> Icons.Rounded.AutoStories
-        "cartoon" in n || "comic" in n -> Icons.Rounded.Brush
-        "celebrit" in n || "real people" in n -> Icons.Rounded.Person
-        "movie" in n -> Icons.Rounded.Movie
-        "music" in n || "band" in n -> Icons.Rounded.MusicNote
-        "theater" in n || "theatre" in n -> Icons.Rounded.TheaterComedy
-        "tv" in n -> Icons.Rounded.Tv
-        "game" in n -> Icons.Rounded.SportsEsports
-        else -> Icons.Rounded.Category
+        "anime" in n -> Symbols.Sparkle.vector
+        "book" in n || "literature" in n -> Symbols.AutoStories.vector
+        "cartoon" in n || "comic" in n -> Symbols.Brush.vector
+        "celebrit" in n || "real people" in n -> Symbols.Person.vector
+        "movie" in n -> Symbols.Movie.vector
+        "music" in n || "band" in n -> Symbols.MusicNote.vector
+        "theater" in n || "theatre" in n -> Symbols.TheaterComedy.vector
+        "tv" in n -> Symbols.Tv.vector
+        "game" in n -> Symbols.SportsEsports.vector
+        else -> Symbols.Category.vector
     }
 }
 
@@ -269,7 +259,7 @@ private fun FakeSearchBar(onClick: () -> Unit) {
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Symbols.Search.vector, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(14.dp))
         Text(
             text = "Cari karya, tag, atau penulis",

@@ -1,6 +1,8 @@
 package com.nekokeys.keyboard
 
 import com.materialboard.mbui.*
+import com.materialforu.design.tokens.Palettes
+import com.materialforu.design.tokens.SettingsText
 import com.materialforu.design.tokens.SpringKind
 
 import android.app.Activity
@@ -70,6 +72,7 @@ class SettingsActivity : Activity() {
         prefs = Prefs(this)
         Motion.load(prefs)
         t = themeOf(prefs)
+        kit = SettingsKit(this, t).also { it.onAnyChange = { onLookChanged() } }
         host = FrameLayout(this)
         setContentView(host)
         EdgeToEdge.padForSystemBars(host)            // Android 15+: pages stay clear of the status bar, nav bar and keyboard
@@ -148,6 +151,7 @@ class SettingsActivity : Activity() {
         val old = current ?: return
         rememberScroll()
         t = themeOf(prefs)
+        kit.t = t
         applyWindow()
         host.removeView(old)
         current = null
@@ -166,131 +170,29 @@ class SettingsActivity : Activity() {
         else -> homeScreen()
     }
 
-    // ---------- small UI kit ----------
+    // ---------- small UI kit: the shared SettingsKit of :design:view (same pieces and sizes as Vault and Archive) ----------
 
-    private fun text(s: CharSequence, size: Float, weight: Int, color: Int, round: Int = 0) = TextView(this).apply {
-        text = s; textSize = size; setTextColor(color); typeface = MbFont.get(this@SettingsActivity, weight, round)
-        includeFontPadding = false
-        setLineSpacing(dpf(size * 0.28f), 1f)
-    }
+    private lateinit var kit: SettingsKit
 
-    private fun lp(w: Int = ViewGroup.LayoutParams.MATCH_PARENT, h: Int = ViewGroup.LayoutParams.WRAP_CONTENT, top: Int = 0, bottom: Int = 0) =
-        LinearLayout.LayoutParams(w, h).apply { topMargin = top; bottomMargin = bottom }
-
-    private fun rounded(color: Int, r: Float) = GradientDrawable().apply { setColor(color); cornerRadius = dpf(r) }
-
-    private fun ripple(bg: android.graphics.drawable.Drawable?, mask: android.graphics.drawable.Drawable? = null) =
-        RippleDrawable(ColorStateList.valueOf((t.onSurface and 0x00FFFFFF) or 0x1F000000), bg, mask ?: bg ?: rounded(Color.WHITE, 0f))
+    private fun text(s: CharSequence, size: Float, weight: Int, color: Int, round: Int = 0) = kit.text(s, size, weight, color, round)
+    private fun lp(w: Int = ViewGroup.LayoutParams.MATCH_PARENT, h: Int = ViewGroup.LayoutParams.WRAP_CONTENT, top: Int = 0, bottom: Int = 0) = kit.lp(w, h, top, bottom)
+    private fun rounded(color: Int, r: Float) = kit.rounded(color, r)
+    private fun ripple(bg: android.graphics.drawable.Drawable?, mask: android.graphics.drawable.Drawable? = null) = kit.ripple(bg, mask)
 
     /** A screen: scrollable column with a large title (and a back button except on the home screen). */
-    private fun page(title: String?, back: Boolean = true): Pair<ScrollView, LinearLayout> {
-        val sv = ScrollView(this).apply { isVerticalScrollBarEnabled = false; setBackgroundColor(t.surface); clipToPadding = false }
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(40)) }
-        sv.addView(col)
-        if (back) {
-            val b = IconView(this, IconView.BACK, t.onSurface).apply {
-                contentDescription = "Kembali"
-                background = ripple(null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) })
-                setOnClickListener { @Suppress("DEPRECATION") onBackPressed() }
-            }
-            col.addView(b, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = -dp(8); topMargin = dp(8) })
-        }
-        if (title != null) col.addView(text(title, 30f, 650, t.onSurface).apply { letterSpacing = -0.01f },
-            lp(top = dp(if (back) 12 else 24), bottom = dp(8)).apply { leftMargin = dp(4) })
-        return sv to col
-    }
+    private fun page(title: String?, back: Boolean = true): Pair<ScrollView, LinearLayout> =
+        kit.page(title, if (back) ({ @Suppress("DEPRECATION") onBackPressed() }) else null)
 
-    private fun sectionLabel(col: LinearLayout, s: String) {
-        col.addView(text(s, 14f, 600, t.primary), lp(top = dp(24), bottom = dp(10)).apply { leftMargin = dp(16) })
-    }
-
-    /** A group of rows: 28 dp outer corners, 4 dp between rows, 2 dp gaps (Android 16 style). */
-    private inner class Group(private val col: LinearLayout) {
-        private val rows = ArrayList<View>()
-        fun add(v: View): View { rows.add(v); return v }
-        fun done() {
-            rows.forEachIndexed { i, v ->
-                val r = floatArrayOf(4f, 4f, 4f, 4f, 4f, 4f, 4f, 4f).map { dpf(it) }.toFloatArray()
-                if (i == 0) { r[0] = dpf(28f); r[1] = dpf(28f); r[2] = dpf(28f); r[3] = dpf(28f) }
-                if (i == rows.size - 1) { r[4] = dpf(28f); r[5] = dpf(28f); r[6] = dpf(28f); r[7] = dpf(28f) }
-                val bgColor = (v.tag as? Int) ?: t.surfaceLow
-                val bg = GradientDrawable().apply { setColor(bgColor); cornerRadii = r }
-                v.background = if (v.isClickable) ripple(bg) else bg
-                v.clipToOutline = true
-                col.addView(v, lp(top = if (i == 0) 0 else dp(2)))
-            }
-        }
-    }
-
-    /** One row: optional leading icon, title, optional supporting text, optional trailing view. */
-    private fun row(title: String, sub: String? = null, icon: Int = -1, trailing: View? = null, highlight: Boolean = false, onClick: (() -> Unit)? = null): LinearLayout {
-        val fg = if (highlight) t.onPrimaryContainer else t.onSurface
-        val r = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14)); minimumHeight = dp(64)
-            if (highlight) tag = t.primaryContainer
-        }
-        if (icon >= 0) r.addView(IconView(this, icon, if (highlight) fg else t.onSurfaceVariant).apply { isClickable = false; isFocusable = false },
-            LinearLayout.LayoutParams(dp(24), dp(24)).apply { rightMargin = dp(16) })
-        val tc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tc.addView(text(title, 16f, if (highlight) 600 else 500, fg))
-        if (sub != null) tc.addView(text(sub, 14f, 400, if (highlight) fg else t.onSurfaceVariant), lp(top = dp(2)))
-        r.addView(tc, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (trailing != null) {
-            val own = trailing.layoutParams
-            r.addView(trailing, LinearLayout.LayoutParams(own?.width ?: ViewGroup.LayoutParams.WRAP_CONTENT, own?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { leftMargin = dp(12); gravity = Gravity.CENTER_VERTICAL })
-        }
-        if (onClick != null) { r.isClickable = true; r.setOnClickListener { onClick() } }
-        return r
-    }
-
-    private fun chevron() = IconView(this, IconView.CHEV_RIGHT, t.onSurfaceVariant).apply { isClickable = false; layoutParams = ViewGroup.LayoutParams(dp(24), dp(24)) }
-
-    private fun switchRow(title: String, sub: String?, get: () -> Boolean, icon: Int = -1, set: (Boolean) -> Unit): LinearLayout {
-        val sw = MbSwitch(this).apply { this.t = this@SettingsActivity.t; setInitial(get()); onChange = { v -> set(v); onLookChanged() } }
-        return row(title, sub, icon, sw) { sw.toggle() }
-    }
-
-    private fun groupRow(title: String, sub: String?, group: MbButtonGroup): LinearLayout {
-        val r = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(16)) }
-        r.addView(text(title, 16f, 500, t.onSurface))
-        if (sub != null) r.addView(text(sub, 14f, 400, t.onSurfaceVariant), lp(top = dp(2)))
-        r.addView(group, lp(top = dp(12)))
-        return r
-    }
-
-    private fun buttonGroup(labels: List<String>, sel: Int, onSel: (Int) -> Unit) =
-        MbButtonGroup(this, labels).apply { this.t = this@SettingsActivity.t; setInitial(sel); onSelect = onSel }
-
-    private fun sliderRow(title: String, lo: Int, hi: Int, unit: String, get: () -> Int, set: (Int) -> Unit): LinearLayout {
-        val r = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(8)) }
-        val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val value = text("${get()}$unit", 14f, 600, t.onSurfaceVariant)
-        head.addView(text(title, 16f, 500, t.onSurface), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        head.addView(value)
-        r.addView(head)
-        r.addView(MbSlider(this, lo, hi, unit).apply {
-            this.t = this@SettingsActivity.t
-            setValue(get())
-            onChange = { v, _ -> set(v); value.text = "$v$unit"; onLookChanged() }
-        }, lp())
-        return r
-    }
-
-    private fun button(label: String, style: Int, onClick: () -> Unit): TextView {
-        // style 0 = filled, 1 = tonal, 2 = text
-        val bg = when (style) { 0 -> t.primary; 1 -> t.secondaryContainer; else -> Color.TRANSPARENT }
-        val fg = when (style) { 0 -> t.onPrimary; 1 -> t.onSecondaryContainer; else -> t.primary }
-        return text(label, 14f, 600, fg, 40).apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(20), 0, dp(20), 0)
-            minHeight = dp(44); minWidth = dp(64)
-            background = ripple(GradientDrawable().apply { setColor(bg); cornerRadius = dpf(22f) })
-            setOnClickListener { onClick() }
-            Anim.pressable(this)
-        }
-    }
+    private fun sectionLabel(col: LinearLayout, s: String) = kit.sectionLabel(col, s)
+    @Suppress("FunctionName") private fun Group(col: LinearLayout) = kit.Group(col)
+    private fun row(title: String, sub: String? = null, icon: Int = -1, trailing: View? = null, highlight: Boolean = false, onClick: (() -> Unit)? = null) =
+        kit.row(title, sub, icon, trailing, highlight = highlight, onClick = onClick)
+    private fun chevron() = kit.chevron()
+    private fun switchRow(title: String, sub: String?, get: () -> Boolean, icon: Int = -1, set: (Boolean) -> Unit) = kit.switchRow(title, sub, get, icon, set)
+    private fun groupRow(title: String, sub: String?, group: View) = kit.groupRow(title, sub, group)
+    private fun buttonGroup(labels: List<String>, sel: Int, onSel: (Int) -> Unit) = kit.buttonGroup(labels, sel, onSel)
+    private fun sliderRow(title: String, lo: Int, hi: Int, unit: String, get: () -> Int, set: (Int) -> Unit) = kit.sliderRow(title, lo, hi, unit, get, set)
+    private fun button(label: String, style: Int, onClick: () -> Unit) = kit.button(label, style, onClick)
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
@@ -415,10 +317,10 @@ class SettingsActivity : Activity() {
 
         col.addView(text("Atur", 16f, 600, t.onSurface), lp(top = dp(28), bottom = dp(12)).apply { leftMargin = dp(4) })
         val tiles = listOf(
-            Tile(IconView.PALETTE, "Tampilan", "Warna, bentuk", t.primaryContainer, t.onPrimaryContainer, 12, 0.05f, LOOK),
+            Tile(IconView.PALETTE, SettingsText.LOOK, "Warna, bentuk", t.primaryContainer, t.onPrimaryContainer, 12, 0.05f, LOOK),
             Tile(IconView.GLOBE, "Bahasa", LANGS[prefs.language.coerceIn(0, 3)], t.tertiaryContainer, t.onTertiaryContainer, 4, 0.12f, LANG),
             Tile(IconView.MOTION, "Gerak", Motion.LEVEL_LABELS[prefs.motionLevel.coerceIn(0, 2)], t.secondaryContainer, t.onSecondaryContainer, -1, 0f, MOTION),
-            Tile(IconView.LOCK, "Privasi", if (prefs.incognito) "Incognito" else "Belajar", t.surfaceHighest, t.onSurface, 0, 0f, PRIVACY))
+            Tile(IconView.LOCK, SettingsText.PRIVACY, if (prefs.incognito) "Incognito" else "Belajar", t.surfaceHighest, t.onSurface, 0, 0f, PRIVACY))
         for (r in 0..1) {
             val rowL = LinearLayout(this)
             for (c in 0..1) {
@@ -428,7 +330,7 @@ class SettingsActivity : Activity() {
             col.addView(rowL, lp(top = if (r == 0) 0 else dp(8)))
         }
         val all = Group(col)
-        all.add(row("Semua pengaturan", "Mengetik, clipboard, tentang", IconView.GEAR, chevron()) { go(ALL) })
+        all.add(row("Semua setelan", "Mengetik, tampilan, gerak, privasi, tentang", IconView.GEAR, chevron()) { go(ALL) })
         col.addView(View(this), lp(h = dp(8)))
         all.done()
         val foot = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(4), dp(20), 0, 0) }
@@ -484,7 +386,9 @@ class SettingsActivity : Activity() {
     // ---------- all settings ----------
 
     private fun allSettings(): View {
-        val (sv, col) = page("Pengaturan")
+        // Same skeleton as materialVault and materialArchive (design/SETTINGS.md): the keyboard's own section, then
+        // Tampilan, Gerak & sentuhan, Privasi, Tentang.
+        val (sv, col) = page(SettingsText.TITLE)
         sectionLabel(col, "Mengetik")
         Group(col).apply {
             add(row("Bahasa", LANGS[prefs.language.coerceIn(0, 3)], IconView.GLOBE, chevron()) { go(LANG) })
@@ -496,25 +400,31 @@ class SettingsActivity : Activity() {
             add(switchRow("Prediksi pintar", "Model bahasa kecil di HP membuat saran peka kalimat", { prefs.smartLm }) { prefs.smartLm = it })
             add(switchRow("Saran emoji", "Emoji muncul setelah kata seperti \"love\" atau \"kucing\"", { prefs.emojiSuggest }) { prefs.emojiSuggest = it })
             add(switchRow("Spasi dua kali jadi titik", null, { prefs.doubleSpace }) { prefs.doubleSpace = it })
-        }.done()
-        sectionLabel(col, "Tampilan")
-        Group(col).apply {
-            add(row("Tema & tombol", paletteName(), IconView.PALETTE, chevron()) { go(LOOK) })
-            add(row("Gerak", Motion.LEVEL_LABELS[prefs.motionLevel.coerceIn(0, 2)], IconView.MOTION, chevron()) { go(MOTION) })
+            add(row("Clipboard, emoji & GIF", if (prefs.clipboard) "Riwayat aktif" else "Riwayat mati", IconView.CLIP, chevron()) { go(CLIP) })
             add(row("Mode satu tangan", if (prefs.oneHand) "Aktif" else "Mati", IconView.ONEHAND, chevron()) { go(ONEHAND) })
         }.done()
-        sectionLabel(col, "Lainnya")
+        sectionLabel(col, SettingsText.LOOK)
         Group(col).apply {
-            add(row("Clipboard, emoji & GIF", if (prefs.clipboard) "Riwayat aktif" else "Riwayat mati", IconView.CLIP, chevron()) { go(CLIP) })
-            add(row("Privasi", if (prefs.incognito) "Incognito aktif" else "Belajar dari ketikan", IconView.LOCK, chevron()) { go(PRIVACY) })
-            add(row("Tentang", "Kamus, font dan lisensi", IconView.INFO, chevron()) { go(ABOUT) })
+            add(row("Tema & tombol", paletteName(), IconView.PALETTE, chevron()) { go(LOOK) })
         }.done()
+        sectionLabel(col, SettingsText.MOTION)
+        Group(col).apply {
+            add(kit.levelRow(prefs.motionLevel) { prefs.motionLevel = it; bumpMotion() })
+            add(row(SettingsText.TUNE_EACH, "Kecepatan dan pantulan per animasi", IconView.MOTION, chevron()) { go(MOTION) })
+            add(kit.hapticsRow({ prefs.haptics }) { prefs.haptics = it })
+        }.done()
+        sectionLabel(col, SettingsText.PRIVACY)
+        Group(col).apply {
+            add(row("Belajar & incognito", if (prefs.incognito) "Incognito aktif" else "Belajar dari ketikan", IconView.LOCK, chevron()) { go(PRIVACY) })
+        }.done()
+        sectionLabel(col, SettingsText.ABOUT)
+        Group(col).apply { add(kit.aboutRow("materialBoard") { go(ABOUT) }) }.done()
         tryField(col, "Coba ketik di sini…")
         return sv
     }
 
     private fun paletteName(): String = when (prefs.palette) {
-        PALETTE_DYNAMIC -> "Warna wallpaper"
+        PALETTE_DYNAMIC -> Palettes.DYNAMIC_LABEL
         PALETTE_CUSTOM -> "Kustom"
         else -> paletteById(prefs.palette)?.label ?: "Biru tinta"
     }
@@ -522,43 +432,18 @@ class SettingsActivity : Activity() {
     // ---------- look ----------
 
     private fun lookScreen(): View {
-        val (sv, col) = page("Tampilan")
+        val (sv, col) = page(SettingsText.LOOK)
         previewBlock(col, "Ketuk tombolnya untuk merasakan gerakannya.")
 
-        sectionLabel(col, "Warna")
-        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val items = ArrayList<Triple<String, String, IntArray>>()
-        if (Build.VERSION.SDK_INT >= 31) dynamicScheme(this, false)?.let { items.add(Triple(PALETTE_DYNAMIC, "Wallpaper", intArrayOf(it.primary, it.secondaryContainer, it.tertiaryContainer))) }
-        for (p in PALETTES) items.add(Triple(p.id, p.label, p.swatch))
-        val cs = Tonal.scheme(prefs.customSeed, false)
-        items.add(Triple(PALETTE_CUSTOM, "Kustom", intArrayOf(cs.primary, cs.secondaryContainer, cs.tertiaryContainer)))
-        var rowL: LinearLayout? = null
-        items.forEachIndexed { i, (id, label, colors) ->
-            if (i % 4 == 0) { rowL = LinearLayout(this); grid.addView(rowL, lp(top = if (i == 0) 0 else dp(12))) }
-            val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            val sw = PaletteSwatch(this, colors).apply { this.t = this@SettingsActivity.t; setInitial(prefs.palette == id); contentDescription = label }
-            sw.setOnClickListener {
-                // let the swatch finish its little morph + check before the screen switches colors
-                if (id == PALETTE_CUSTOM) colorDialog("Warna kustom", prefs.customSeed) { c -> prefs.customSeed = c; prefs.palette = PALETTE_CUSTOM; sw.chosen = true; sw.postDelayed({ retheme() }, 260) }
-                else if (prefs.palette != id) { prefs.palette = id; sw.chosen = true; sw.postDelayed({ retheme() }, 260) }
-            }
-            cell.addView(sw)
-            cell.addView(text(label, 12f, if (prefs.palette == id) 600 else 500, if (prefs.palette == id) t.onSurface else t.onSurfaceVariant).apply {
-                gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            }, lp(top = dp(4)))
-            rowL!!.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        sectionLabel(col, SettingsText.COLOR)
+        kit.paletteGrid(col, prefs.palette, prefs.customSeed) { id, sw ->
+            // let the swatch finish its little morph + check before the screen switches colors
+            if (id == PALETTE_CUSTOM) colorDialog(SettingsText.CUSTOM_COLOR, prefs.customSeed) { c -> prefs.customSeed = c; prefs.palette = PALETTE_CUSTOM; sw.chosen = true; sw.postDelayed({ retheme() }, 260) }
+            else if (prefs.palette != id) { prefs.palette = id; sw.chosen = true; sw.postDelayed({ retheme() }, 260) }
         }
-        val last = rowL
-        if (last != null) while (last.childCount < 4) last.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        col.addView(grid, lp(top = dp(4), bottom = dp(8)))
-
         Group(col).apply {
-            val modeGroup = buttonGroup(listOf("Otomatis", "Terang", "Gelap"), prefs.darkMode.coerceIn(0, 2)) { }
-            modeGroup.onSelect = { i -> prefs.darkMode = i; modeGroup.postDelayed({ retheme() }, 220) }
-            add(groupRow("Mode", "Otomatis mengikuti pengaturan HP", modeGroup))
-            add(switchRow("Hitam pekat", "Latar hitam murni saat mode gelap (hemat baterai di layar AMOLED)", { prefs.amoled }) { v ->
-                prefs.amoled = v; if (isDark(prefs)) current?.postDelayed({ retheme() }, 150)
-            })
+            add(kit.modeRow(prefs.darkMode) { i, g -> prefs.darkMode = i; g.postDelayed({ retheme() }, 220) })
+            add(kit.amoledRow({ prefs.amoled }) { v -> prefs.amoled = v; if (isDark(prefs)) current?.postDelayed({ retheme() }, 150) })
         }.done()
 
         sectionLabel(col, "Tombol")
@@ -567,7 +452,6 @@ class SettingsActivity : Activity() {
             add(sliderRow("Tinggi tombol", 40, 70, " dp", { prefs.keyHeight }) { prefs.keyHeight = it })
             add(switchRow("Baris angka", "Angka di atas huruf", { prefs.numberRow }) { prefs.numberRow = it })
             add(switchRow("Pratinjau tombol", "Gelembung huruf saat ditekan", { prefs.popups }) { prefs.popups = it })
-            add(switchRow("Getaran", "Tiap ketukan di keyboard, dan switch serta slider di aplikasi ini", { prefs.haptics }) { prefs.haptics = it; Haptics.enabled = it })
         }.done()
 
         sectionLabel(col, "Foto latar")
@@ -585,12 +469,6 @@ class SettingsActivity : Activity() {
             }
         }.done()
 
-        sectionLabel(col, "Gerak")
-        Group(col).apply {
-            add(groupRow("Tingkat gerak", "Tenang: tanpa pantulan. Mati: untuk yang sensitif gerak.",
-                buttonGroup(Motion.LEVEL_LABELS, prefs.motionLevel.coerceIn(0, 2)) { prefs.motionLevel = it; bumpMotion() }))
-            add(row("Atur tiap gerak", "Kecepatan dan pantulan per animasi", IconView.MOTION, chevron()) { go(MOTION) })
-        }.done()
         return sv
     }
 
@@ -599,16 +477,16 @@ class SettingsActivity : Activity() {
     // ---------- motion ----------
 
     private fun motionScreen(): View {
-        val (sv, col) = page("Gerak")
+        val (sv, col) = page(SettingsText.MOTION)
         col.addView(text("Setiap animasi adalah pegas: kecepatan mengatur seberapa cepat ia sampai, pantulan seberapa banyak ia memantul sebelum diam.",
             15f, 400, t.onSurfaceVariant), lp(bottom = dp(8)).apply { leftMargin = dp(4); rightMargin = dp(4) })
         previewBlock(col, "Ketuk dan geser di tombol untuk mencoba.")
         tryField(col, "Atau coba dengan keyboard asli di sini…")
-        sectionLabel(col, "Tingkat gerak")
         Group(col).apply {
-            add(groupRow("Semua animasi", null, buttonGroup(Motion.LEVEL_LABELS, prefs.motionLevel.coerceIn(0, 2)) { prefs.motionLevel = it; bumpMotion() }))
+            add(kit.levelRow(prefs.motionLevel) { prefs.motionLevel = it; bumpMotion() })
+            add(kit.hapticsRow({ prefs.haptics }) { prefs.haptics = it })
         }.done()
-        sectionLabel(col, "Atur tiap gerak")
+        sectionLabel(col, SettingsText.TUNE_EACH)
         for (spec in Motion.SPECS) {
             val g = Group(col)
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(8), dp(8)) }
@@ -719,7 +597,7 @@ class SettingsActivity : Activity() {
     // ---------- privacy ----------
 
     private fun privacyScreen(): View {
-        val (sv, col) = page("Privasi")
+        val (sv, col) = page(SettingsText.PRIVACY)
         val facts = listOf(
             "Tanpa izin internet. Android memblokir semua data keluar.",
             "Tanpa library pihak ketiga, analytics, atau backup cloud.",
@@ -769,7 +647,7 @@ class SettingsActivity : Activity() {
     // ---------- about ----------
 
     private fun aboutScreen(): View {
-        val (sv, col) = page("Tentang")
+        val (sv, col) = page(SettingsText.ABOUT)
         val ver = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "" }
         col.addView(text("materialBoard $ver", 16f, 600, t.onSurface), lp(top = dp(4), bottom = dp(16)).apply { leftMargin = dp(4) })
         val parts = listOf(

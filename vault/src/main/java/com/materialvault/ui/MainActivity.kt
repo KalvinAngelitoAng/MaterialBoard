@@ -23,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
+import com.materialforu.design.tokens.SettingsText
 import com.materialboard.mbui.*
 import com.materialvault.autofill.AppCerts
 import com.materialvault.autofill.Matcher
@@ -46,7 +47,7 @@ class MainActivity : VaultActivity() {
     private companion object {
         const val OB_INTRO = "ob0"; const val OB_PW = "ob1"; const val OB_CODE = "ob2"; const val OB_BIO = "ob3"; const val OB_AUTOFILL = "ob4"
         const val UNLOCK = "unlock"; const val NEWPW = "newpw"; const val LIST = "list"; const val DETAIL = "detail:"; const val EDIT = "edit:"
-        const val GEN = "gen"; const val SETTINGS = "settings"; const val LOOK = "look"; const val BACKUP = "backup"; const val ABOUT = "about"
+        const val GEN = "gen"; const val SETTINGS = "settings"; const val BACKUP = "backup"; const val ABOUT = "about"
         const val REQ_EXPORT = 41; const val REQ_IMPORT_MVLT = 42; const val REQ_IMPORT_CSV = 43
         const val DAY = 24 * 3600 * 1000L
     }
@@ -125,6 +126,13 @@ class MainActivity : VaultActivity() {
         unlockPanel?.start()
     }
 
+    /** Rebuilds the current page in place, keeping its scroll position (a setting changed what the page shows). */
+    private fun rebuild() {
+        val y = (current as? ScrollView)?.scrollY ?: 0
+        show()
+        (current as? ScrollView)?.let { sv -> sv.post { sv.scrollTo(0, y) } }
+    }
+
     private fun retheme() {
         t = themeOf(prefs); kit = Kit(this, t)
         applyWindowColors()
@@ -144,7 +152,6 @@ class MainActivity : VaultActivity() {
         s.startsWith(EDIT) -> editScreen(s.removePrefix(EDIT))
         s == GEN -> generatorScreen()
         s == SETTINGS -> settingsScreen()
-        s == LOOK -> lookScreen()
         s == BACKUP -> backupScreen()
         s == ABOUT -> aboutScreen()
         else -> listScreen()
@@ -721,20 +728,14 @@ class MainActivity : VaultActivity() {
     // ---------- settings ----------
 
     private fun settingsScreen(): View {
-        val (sv, col) = kit.page("Pengaturan", { back() })
-        kit.sectionLabel(col, "Kunci")
+        // Same skeleton as materialBoard and materialArchive (design/SETTINGS.md): the vault's own sections, then
+        // Tampilan, Gerak & sentuhan, Privasi, Lanjutan, Tentang.
+        val (sv, col) = kit.page(SettingsText.TITLE, { back() })
+
+        kit.sectionLabel(col, "Brankas")
         kit.Group(col).apply {
-            val mins = listOf(0, 1, 5, 15)
-            add(kit.groupRow("Kunci otomatis", "Setelah tidak dipakai", kit.buttonGroup(listOf("Segera", "1 mnt", "5 mnt", "15 mnt"), mins.indexOf(prefs.autoLockMinutes).coerceAtLeast(0)) { prefs.autoLockMinutes = mins[it] }))
-            add(kit.switchRow("Kunci saat layar mati", null, { prefs.lockOnScreenOff }, IconView.LOCK) { prefs.lockOnScreenOff = it })
-            if (BioKey.available(this@MainActivity)) {
-                add(kit.switchRow("Buka dengan sidik jari", "Biometrik kelas Strong, kunci di Android Keystore", { store.hasBio() }, IconView.FINGERPRINT) { on ->
-                    if (on) enableBiometric { show() } else { BioKey.delete(); store.deleteBio() }
-                })
-                add(kit.switchRow("Sidik jari untuk melihat password", "Bila brankas sudah terbuka lebih dari 1 menit", { prefs.reauthToReveal }, IconView.EYE) { prefs.reauthToReveal = it })
-            }
-            val secs = listOf(15, 30, 60, 0)
-            add(kit.groupRow("Hapus clipboard", "Password yang disalin dihapus setelah", kit.buttonGroup(listOf("15 dtk", "30 dtk", "60 dtk", "Tidak"), secs.indexOf(prefs.clipClearSeconds).coerceAtLeast(1)) { prefs.clipClearSeconds = secs[it] }))
+            add(kit.row("Cadangan & impor", "Ekspor file terenkripsi, impor .mvlt atau CSV", IconView.EXPORT, kit.chevron()) { go(BACKUP) })
+            add(kit.row("Isi otomatis", if (autofillEnabled()) "Aktif" else "Belum aktif", IconView.KEYBOARD, kit.chevron()) { go(OB_AUTOFILL) })
         }.done()
 
         kit.sectionLabel(col, "Master password")
@@ -750,73 +751,49 @@ class MainActivity : VaultActivity() {
             })
         }.done()
 
-        kit.sectionLabel(col, "Data")
+        kit.sectionLabel(col, SettingsText.LOOK)
+        kit.paletteGrid(col, prefs.palette, null) { id, sw -> if (prefs.palette != id) { prefs.palette = id; sw.chosen = true; sw.postDelayed({ retheme() }, 260) } }
         kit.Group(col).apply {
-            add(kit.row("Cadangan & impor", "Ekspor file terenkripsi, impor .mvlt atau CSV", IconView.EXPORT, kit.chevron()) { go(BACKUP) })
-            add(kit.row("Isi otomatis", if (autofillEnabled()) "Aktif" else "Belum aktif", IconView.KEYBOARD, kit.chevron()) { go(OB_AUTOFILL) })
-            add(kit.row("Tampilan", "Warna, terang/gelap, gerak, getaran", IconView.PALETTE, kit.chevron()) { go(LOOK) })
-            add(kit.row("Tentang", "Keamanan, lisensi", IconView.INFO, kit.chevron()) { go(ABOUT) })
+            add(kit.modeRow(prefs.darkMode) { i, g -> prefs.darkMode = i; g.postDelayed({ retheme() }, 220) })
+            add(kit.amoledRow({ prefs.amoled }) { prefs.amoled = it; if (isDark(prefs)) col.postDelayed({ retheme() }, 150) })
         }.done()
 
-        kit.sectionLabel(col, "Lanjutan")
+        kit.sectionLabel(col, SettingsText.MOTION)
+        kit.Group(col).apply {
+            add(kit.levelRow(prefs.motionLevel) { prefs.motionLevel = it; Motion.load(prefs); col.postDelayed({ rebuild() }, 200) })
+            if (prefs.motionLevel != Motion.OFF) {
+                kit.motionSliders(this, { prefs.speed }, { prefs.speed = it; Motion.load(prefs) }, { prefs.bounce }, { prefs.bounce = it; Motion.load(prefs) })
+                add(kit.springPreviewRow())
+            }
+            add(kit.hapticsRow({ prefs.haptics }) { prefs.haptics = it })
+        }.done()
+
+        kit.sectionLabel(col, SettingsText.PRIVACY)
+        kit.Group(col).apply {
+            val mins = listOf(0, 1, 5, 15)
+            add(kit.groupRow("Kunci otomatis", "Setelah tidak dipakai", kit.buttonGroup(listOf("Segera", "1 mnt", "5 mnt", "15 mnt"), mins.indexOf(prefs.autoLockMinutes).coerceAtLeast(0)) { prefs.autoLockMinutes = mins[it] }))
+            add(kit.switchRow("Kunci saat layar mati", null, { prefs.lockOnScreenOff }, IconView.LOCK) { prefs.lockOnScreenOff = it })
+            if (BioKey.available(this@MainActivity)) {
+                add(kit.switchRow("Buka dengan sidik jari", "Biometrik kelas Strong, kunci di Android Keystore", { store.hasBio() }, IconView.FINGERPRINT) { on ->
+                    if (on) enableBiometric { show() } else { BioKey.delete(); store.deleteBio() }
+                })
+                add(kit.switchRow("Sidik jari untuk melihat password", "Bila brankas sudah terbuka lebih dari 1 menit", { prefs.reauthToReveal }, IconView.EYE) { prefs.reauthToReveal = it })
+            }
+            val secs = listOf(15, 30, 60, 0)
+            add(kit.groupRow("Hapus clipboard", "Password yang disalin dihapus setelah", kit.buttonGroup(listOf("15 dtk", "30 dtk", "60 dtk", "Tidak"), secs.indexOf(prefs.clipClearSeconds).coerceAtLeast(1)) { prefs.clipClearSeconds = secs[it] }))
+        }.done()
+
+        kit.sectionLabel(col, SettingsText.ADVANCED)
         val k = store.kdf
         kit.Group(col).apply {
-            add(kit.row("Parameter kunci", if (k == null) "-" else if (k.id == KdfParams.ARGON2ID) "Argon2id · ${k.m / 1024} MiB · ${k.t} putaran · ${k.p} jalur" else "PBKDF2-HMAC-SHA256 · ${k.t} iterasi", IconView.MOTION))
+            add(kit.row("Parameter kunci", if (k == null) "-" else if (k.id == KdfParams.ARGON2ID) "Argon2id · ${k.m / 1024} MiB · ${k.t} putaran · ${k.p} jalur" else "PBKDF2-HMAC-SHA256 · ${k.t} iterasi", IconView.SHIELD))
             add(kit.row("Kalibrasi ulang", "Ukur ulang di HP ini (target 0,5–1 detik saat membuka)", IconView.CLOCK) { recalibrate() })
             add(kit.row("Hapus brankas dari HP ini", "Semua entri hilang kecuali ada cadangan", IconView.TRASH, titleColor = t.onTertiaryContainer) { destroyVault() })
         }.done()
+
+        kit.sectionLabel(col, SettingsText.ABOUT)
+        kit.Group(col).apply { add(kit.aboutRow("materialVault") { go(ABOUT) }) }.done()
         return sv
-    }
-
-    private fun showCode(code: String) {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(kit.dp(24), kit.dp(24), kit.dp(24), kit.dp(16)) }
-        box.addView(kit.text("Kunci pemulihan baru", 22f, 650, t.onSurface))
-        box.addView(kit.text("Catat sekarang. Kode ini tidak akan ditampilkan lagi.", 14f, 400, t.onSurfaceVariant), kit.lp(top = kit.dp(8)))
-        box.addView(kit.card(t.primaryContainer).apply { addView(kit.text(code.replace("-", " - "), 20f, 600, t.onPrimaryContainer).apply { typeface = android.graphics.Typeface.MONOSPACE; gravity = Gravity.CENTER }) }, kit.lp(top = kit.dp(16)))
-        lateinit var d: android.app.AlertDialog
-        box.addView(kit.button("Sudah dicatat", 0) { d.dismiss(); show() }, kit.lp(top = kit.dp(16)))
-        d = kit.dialog(this, box)
-        d.setCancelable(false)
-    }
-
-    private fun enableBiometric(then: () -> Unit) {
-        val c = try { BioKey.encryptCipher(this) } catch (e: Exception) { kit.toast("Biometrik tidak bisa dipakai: ${e.message}"); return }
-        BioKey.prompt(this, "Aktifkan sidik jari", "Untuk membuka materialVault", c, onOk = { cc ->
-            try {
-                val vk = store.vkCopy()
-                store.writeBio(BioKey.seal(cc, vk))
-                vk.fill(0)
-                kit.toast("Sidik jari aktif"); then()
-            } catch (e: Exception) { kit.toast("Gagal: ${e.message}"); BioKey.delete() }
-        }, onFallback = { BioKey.delete(); show() }, onError = { BioKey.delete(); kit.toast(it); show() })
-    }
-
-    private fun changeMasterPassword() {
-        askPassword("Master password saat ini") { old ->
-            old.fill('\u0000')
-            val box = ScrollView(this)
-            lateinit var d: android.app.AlertDialog
-            lateinit var panel: NewPasswordPanel
-            panel = NewPasswordPanel(this, "Master password baru", "Kunci pemulihan dan sidik jari tetap berlaku.", "Ganti") { chars, reset ->
-                async({ store.changePassword(chars, VaultSession.target(this)) }) { r ->
-                    r.onSuccess { d.dismiss(); kit.toast("Master password diganti") }.onFailure { reset(); panel.error("Gagal: ${it.message}") }
-                }
-            }
-            box.addView(panel.view.apply { setPadding(kit.dp(24), kit.dp(24), kit.dp(24), kit.dp(16)) })
-            d = kit.dialog(this, box)
-        }
-    }
-
-    private fun recalibrate() {
-        askPassword("Kalibrasi ulang") { pw ->
-            kit.toast("Mengukur…")
-            async({
-                val p = VaultCrypto.calibrate()
-                prefs.kdfM = p.m; prefs.kdfT = p.t
-                store.changePassword(pw, p)
-                p
-            }) { r -> r.onSuccess { kit.toast("Argon2id ${it.m / 1024} MiB, ${it.t} putaran"); show() }.onFailure { kit.toast("Gagal: ${it.message}") } }
-        }
     }
 
     private fun destroyVault() {
@@ -827,38 +804,6 @@ class MainActivity : VaultActivity() {
                 kit.toast("Brankas dihapus"); goRoot()
             }
         }
-    }
-
-    // ---------- look ----------
-
-    private fun lookScreen(): View {
-        val (sv, col) = kit.page("Tampilan", { back() })
-        kit.sectionLabel(col, "Warna (sama dengan materialBoard)")
-        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val options = (if (android.os.Build.VERSION.SDK_INT >= 31) listOf(PALETTE_DYNAMIC to "Wallpaper") else emptyList()) + PALETTES.map { it.id to it.label }
-        var row: LinearLayout? = null
-        for ((i, o) in options.withIndex()) {
-            if (i % 4 == 0) { row = LinearLayout(this); grid.addView(row, kit.lp(top = kit.dp(4))) }
-            val dark = isDark(prefs)
-            val sw = if (o.first == PALETTE_DYNAMIC) (dynamicScheme(this, dark) ?: PALETTES[0].light).let { intArrayOf(it.primary, it.secondaryContainer, it.tertiaryContainer) } else paletteById(o.first)!!.swatch
-            val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            cell.addView(PaletteSwatch(this, sw).apply { this.t = this@MainActivity.t; setInitial(prefs.palette == o.first); setOnClickListener { prefs.palette = o.first; retheme() } })
-            cell.addView(kit.text(o.second, 12f, 500, t.onSurfaceVariant).apply { gravity = Gravity.CENTER })
-            row!!.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        col.addView(grid)
-        kit.sectionLabel(col, "Mode")
-        kit.Group(col).apply {
-            add(kit.groupRow("Terang / gelap", null, kit.buttonGroup(listOf("Ikuti HP", "Terang", "Gelap"), prefs.darkMode) { prefs.darkMode = it; retheme() }))
-            add(kit.switchRow("Hitam pekat (AMOLED)", "Hanya di mode gelap", { prefs.amoled }) { prefs.amoled = it; retheme() })
-        }.done()
-        kit.sectionLabel(col, "Gerak & sentuhan")
-        kit.Group(col).apply {
-            add(kit.groupRow("Tingkat gerak", "Tenang: tanpa pantulan. Mati: untuk yang sensitif gerak.",
-                kit.buttonGroup(Motion.LEVEL_LABELS, prefs.motionLevel.coerceIn(0, 2)) { prefs.motionLevel = it; Motion.load(prefs) }))
-            add(kit.switchRow("Getaran", "Getaran ringan saat menekan switch, tombol, dan slider", { prefs.haptics }, IconView.MOTION) { prefs.haptics = it; Haptics.enabled = it })
-        }.done()
-        return sv
     }
 
     // ---------- backup ----------

@@ -1,5 +1,7 @@
 package com.materialarchive.ui
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -18,14 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.LocalLibrary
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.LocalLibrary
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -240,10 +234,10 @@ fun AppRoot(pendingWorkId: Long?, onPendingConsumed: () -> Unit) {
         if (isTab || shown > 0.01f) {
             val items = remember {
                 listOf(
-                    NavItem("Jelajah", Icons.Outlined.Explore, Icons.Rounded.Explore),
-                    NavItem("Cari", Icons.Rounded.Search),
-                    NavItem("Pustaka", Icons.Outlined.LocalLibrary, Icons.Rounded.LocalLibrary),
-                    NavItem("Setelan", Icons.Outlined.Settings, Icons.Rounded.Settings),
+                    NavItem("Jelajah", Symbols.Explore.vector, Symbols.ExploreFilled.vector),
+                    NavItem("Cari", Symbols.Search.vector),
+                    NavItem("Pustaka", Symbols.Library.vector, Symbols.LibraryFilled.vector),
+                    NavItem("Setelan", Symbols.Settings.vector, Symbols.SettingsFilled.vector),
                 )
             }
             val current = Routes.tabs.indexOf(route).coerceAtLeast(0)

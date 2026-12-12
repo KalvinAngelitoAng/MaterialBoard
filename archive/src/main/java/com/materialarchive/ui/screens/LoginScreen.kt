@@ -1,5 +1,7 @@
 package com.materialarchive.ui.screens
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,12 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -121,7 +117,7 @@ fun LoginScreen(onDone: () -> Unit) {
                 value = username,
                 onValueChange = { username = it },
                 label = { Text("Nama pengguna atau email") },
-                leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
+                leadingIcon = { Icon(Symbols.Person.vector, contentDescription = null) },
                 singleLine = true,
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -134,11 +130,11 @@ fun LoginScreen(onDone: () -> Unit) {
                 value = password,
                 onValueChange = { password = it },
                 label = { Text("Kata sandi") },
-                leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+                leadingIcon = { Icon(Symbols.Lock.vector, contentDescription = null) },
                 trailingIcon = {
                     IconButton(onClick = { showPassword = !showPassword }) {
                         Icon(
-                            if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            if (showPassword) Symbols.VisibilityOff.vector else Symbols.Visibility.vector,
                             contentDescription = if (showPassword) "Sembunyikan kata sandi" else "Tampilkan kata sandi",
                         )
                     }
@@ -170,7 +166,7 @@ fun LoginScreen(onDone: () -> Unit) {
             Spacer(Modifier.height(24.dp))
             MorphButton(
                 text = if (busy) "Sedang masuk…" else "Masuk",
-                icon = Icons.AutoMirrored.Rounded.Login,
+                icon = Symbols.Login.vector,
                 enabled = !busy && username.isNotBlank() && password.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { submit() },

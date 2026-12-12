@@ -19,9 +19,10 @@ import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
 import android.widget.RemoteViews
 import android.widget.inline.InlinePresentationSpec
-import com.materialboard.mbui.Icons
+import com.materialboard.mbui.SymbolPainter
 import com.materialboard.mbui.InlineUi
 import com.materialboard.mbui.themeOf
+import com.materialforu.design.tokens.Symbols
 import com.materialvault.store.VaultPrefs
 import com.materialvault.store.Entry
 import com.materialvault.store.VaultStore
@@ -177,8 +178,8 @@ object FillBuilder {
             val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
-            val s = px * 0.2f
-            when (kind) { 1 -> Icons.lock(c, px / 2f, px / 2f, s, p); 2 -> Icons.warning(c, px / 2f, px / 2f, s, p); else -> Icons.key(c, px / 2f, px / 2f, s, p) }
+            val sym = when (kind) { 1 -> Symbols.Lock; 2 -> Symbols.Warning; else -> Symbols.Key }
+            SymbolPainter.draw(c, sym, 0f, 0f, px.toFloat(), p)
             Icon.createWithBitmap(bmp)
         }
     }

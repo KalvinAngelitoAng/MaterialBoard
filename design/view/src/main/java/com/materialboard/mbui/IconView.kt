@@ -5,8 +5,16 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
+import com.materialforu.design.tokens.Components
+import com.materialforu.design.tokens.Symbol
+import com.materialforu.design.tokens.Symbols
 import kotlin.math.min
 
+/**
+ * An icon of the shared set (:design:tokens Symbols, Material Symbols Rounded) for the View apps. The int kinds stay so
+ * existing code keeps working; [symbolOf] maps each to its symbol. The glyph is [Components.ICON] dp (24) and centred,
+ * or the view's size when the view is smaller, so a 48 dp touch target shows a 24 dp icon, as in Material 3.
+ */
 class IconView(context: Context, kind: Int = GHOST, color: Int = Color.WHITE) : View(context) {
     companion object {
         const val GHOST = 0; const val CHECK = 1; const val CLIP = 2; const val TRASH = 3
@@ -19,7 +27,61 @@ class IconView(context: Context, kind: Int = GHOST, color: Int = Color.WHITE) : 
         const val KEY = 26; const val EYE = 27; const val EYE_OFF = 28; const val COPY = 29; const val FINGERPRINT = 30
         const val SHIELD = 31; const val DICE = 32; const val EDIT = 33; const val STAR = 34; const val WARNING = 35
         const val IMPORT = 36; const val EXPORT = 37; const val LINK = 38; const val CLOCK = 39
+        // shared settings (same icons as materialArchive)
+        const val VIBRATE = 40; const val CONTRAST = 41; const val GAVEL = 42; const val HISTORY = 43
         const val CAT = 100 // CAT + n = emoji category n
+
+        private val EMOJI_CATEGORIES = listOf(Symbols.History, Symbols.Mood, Symbols.EmojiPeople, Symbols.EmojiNature,
+            Symbols.EmojiFood, Symbols.EmojiTravel, Symbols.EmojiActivity, Symbols.EmojiObjects, Symbols.EmojiSymbols, Symbols.Flag)
+
+        /** The shared symbol of a kind; [filled] picks the filled variant where there is one (pin, star). */
+        fun symbolOf(kind: Int, filled: Boolean = false): Symbol = when (kind) {
+            GHOST -> Symbols.Ghost
+            CHECK -> Symbols.Check
+            CLIP -> Symbols.Clipboard
+            TRASH -> Symbols.Delete
+            PIN -> if (filled) Symbols.PinFilled else Symbols.Pin
+            BACK -> Symbols.ArrowBack
+            ONEHAND -> Symbols.OneHand
+            SWAP -> Symbols.Swap
+            EXPAND -> Symbols.OpenInFull
+            FACE -> Symbols.Mood
+            GEAR -> Symbols.Settings
+            PLUS -> Symbols.Add
+            BACKSPACE -> Symbols.Backspace
+            NEKO -> Symbols.Pets
+            SEARCH -> Symbols.Search
+            CLOSE -> Symbols.Close
+            CHEV_DOWN -> Symbols.ChevronDown
+            CHEV_UP -> Symbols.ChevronUp
+            CHEV_RIGHT -> Symbols.ChevronRight
+            PALETTE -> Symbols.Palette
+            KEYBOARD -> Symbols.Keyboard
+            LOCK -> Symbols.Lock
+            MOTION -> Symbols.Animation
+            INFO -> Symbols.Info
+            IMAGE -> Symbols.Image
+            GLOBE -> Symbols.Language
+            KEY -> Symbols.Key
+            EYE -> Symbols.Visibility
+            EYE_OFF -> Symbols.VisibilityOff
+            COPY -> Symbols.Copy
+            FINGERPRINT -> Symbols.Fingerprint
+            SHIELD -> Symbols.Shield
+            DICE -> Symbols.Casino
+            EDIT -> Symbols.Edit
+            STAR -> if (filled) Symbols.StarFilled else Symbols.Star
+            WARNING -> Symbols.Warning
+            IMPORT -> Symbols.Download
+            EXPORT -> Symbols.Upload
+            LINK -> Symbols.Link
+            CLOCK -> Symbols.Schedule
+            VIBRATE -> Symbols.Vibration
+            CONTRAST -> Symbols.Contrast
+            GAVEL -> Symbols.Gavel
+            HISTORY -> Symbols.History
+            else -> if (kind >= CAT) EMOJI_CATEGORIES.getOrElse(kind - CAT) { Symbols.Mood } else Symbols.Info
+        }
     }
 
     var kind = kind
@@ -28,63 +90,26 @@ class IconView(context: Context, kind: Int = GHOST, color: Int = Color.WHITE) : 
         set(v) { field = v; invalidate() }
     var filled = false
         set(v) { field = v; invalidate() }
+    /** Glyph size in dp; 0 = [Components.ICON] (or the view's size when smaller). */
+    var iconSizeDp = 0f
+        set(v) { field = v; invalidate() }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
     init { isClickable = true }
 
-    /** wrap_content = 24 dp; exact / match_parent sizes are respected as before. */
+    /** wrap_content = 24 dp; exact / match_parent sizes are respected. */
     override fun onMeasure(w: Int, h: Int) {
-        val d = (24 * resources.displayMetrics.density).toInt()
+        val d = (Components.ICON * resources.displayMetrics.density).toInt()
         setMeasuredDimension(resolveSize(d, w), resolveSize(d, h))
     }
 
     override fun onDraw(c: Canvas) {
         p.color = color
-        val s = min(width, height) * 0.2f
-        val cx = width / 2f
-        val cy = height / 2f
-        when (kind) {
-            GHOST -> Icons.ghost(c, cx, cy, s, p)
-            CHECK -> Icons.check(c, cx, cy, s * 0.8f, p)
-            CLIP -> Icons.clipboard(c, cx, cy, s, p)
-            TRASH -> Icons.trash(c, cx, cy, s, p)
-            PIN -> Icons.pin(c, cx, cy, s, p, filled)
-            BACK -> Icons.back(c, cx, cy, s, p)
-            ONEHAND -> Icons.oneHand(c, cx, cy, s, p)
-            SWAP -> Icons.swap(c, cx, cy, s, p)
-            EXPAND -> Icons.expand(c, cx, cy, s, p)
-            FACE -> Icons.face(c, cx, cy, s, p)
-            GEAR -> Icons.gear(c, cx, cy, s, p)
-            PLUS -> Icons.plus(c, cx, cy, s, p)
-            BACKSPACE -> Icons.backspace(c, cx, cy, s, p)
-            NEKO -> Icons.neko(c, cx, cy, s * 1.1f, p)
-            SEARCH -> Icons.search(c, cx, cy, s, p)
-            CLOSE -> Icons.close(c, cx, cy, s, p)
-            CHEV_DOWN -> Icons.chevron(c, cx, cy, s, p, false)
-            CHEV_UP -> Icons.chevron(c, cx, cy, s, p, true)
-            CHEV_RIGHT -> Icons.chevronRight(c, cx, cy, s, p)
-            PALETTE -> Icons.palette(c, cx, cy, s, p)
-            KEYBOARD -> Icons.keyboard(c, cx, cy, s, p)
-            LOCK -> Icons.lock(c, cx, cy, s, p)
-            MOTION -> Icons.motion(c, cx, cy, s, p)
-            INFO -> Icons.info(c, cx, cy, s, p)
-            IMAGE -> Icons.image(c, cx, cy, s, p)
-            GLOBE -> Icons.globe(c, cx, cy, s, p)
-            KEY -> Icons.key(c, cx, cy, s, p)
-            EYE -> Icons.eye(c, cx, cy, s, p, false)
-            EYE_OFF -> Icons.eye(c, cx, cy, s, p, true)
-            COPY -> Icons.copy(c, cx, cy, s, p)
-            FINGERPRINT -> Icons.fingerprint(c, cx, cy, s, p)
-            SHIELD -> Icons.shield(c, cx, cy, s, p)
-            DICE -> Icons.dice(c, cx, cy, s, p)
-            EDIT -> Icons.edit(c, cx, cy, s, p)
-            STAR -> Icons.star(c, cx, cy, s, p, filled)
-            WARNING -> Icons.warning(c, cx, cy, s, p)
-            IMPORT -> Icons.transfer(c, cx, cy, s, p, true)
-            EXPORT -> Icons.transfer(c, cx, cy, s, p, false)
-            LINK -> Icons.link(c, cx, cy, s, p)
-            CLOCK -> Icons.clock(c, cx, cy, s, p)
-            else -> if (kind >= CAT) Icons.cat(c, kind - CAT, cx, cy, s, p)
-        }
+        val box = min(width - paddingLeft - paddingRight, height - paddingTop - paddingBottom).toFloat()
+        val want = (if (iconSizeDp > 0f) iconSizeDp else Components.ICON) * resources.displayMetrics.density
+        val size = min(box, want)
+        val cx = paddingLeft + (width - paddingLeft - paddingRight) / 2f
+        val cy = paddingTop + (height - paddingTop - paddingBottom) / 2f
+        SymbolPainter.drawCentered(c, symbolOf(kind, filled), cx, cy, size, p, layoutDirection == LAYOUT_DIRECTION_RTL)
     }
 }
