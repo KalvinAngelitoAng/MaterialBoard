@@ -796,6 +796,57 @@ class MainActivity : VaultActivity() {
         return sv
     }
 
+    private fun showCode(code: String) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(kit.dp(24), kit.dp(24), kit.dp(24), kit.dp(16)) }
+        box.addView(kit.text("Kunci pemulihan baru", 22f, 650, t.onSurface))
+        box.addView(kit.text("Catat sekarang. Kode ini tidak akan ditampilkan lagi.", 14f, 400, t.onSurfaceVariant), kit.lp(top = kit.dp(8)))
+        box.addView(kit.card(t.primaryContainer).apply { addView(kit.text(code.replace("-", " - "), 20f, 600, t.onPrimaryContainer).apply { typeface = android.graphics.Typeface.MONOSPACE; gravity = Gravity.CENTER }) }, kit.lp(top = kit.dp(16)))
+        lateinit var d: android.app.AlertDialog
+        box.addView(kit.button("Sudah dicatat", 0) { d.dismiss(); show() }, kit.lp(top = kit.dp(16)))
+        d = kit.dialog(this, box)
+        d.setCancelable(false)
+    }
+
+    private fun enableBiometric(then: () -> Unit) {
+        val c = try { BioKey.encryptCipher(this) } catch (e: Exception) { kit.toast("Biometrik tidak bisa dipakai: ${e.message}"); return }
+        BioKey.prompt(this, "Aktifkan sidik jari", "Untuk membuka materialVault", c, onOk = { cc ->
+            try {
+                val vk = store.vkCopy()
+                store.writeBio(BioKey.seal(cc, vk))
+                vk.fill(0)
+                kit.toast("Sidik jari aktif"); then()
+            } catch (e: Exception) { kit.toast("Gagal: ${e.message}"); BioKey.delete() }
+        }, onFallback = { BioKey.delete(); show() }, onError = { BioKey.delete(); kit.toast(it); show() })
+    }
+
+    private fun changeMasterPassword() {
+        askPassword("Master password saat ini") { old ->
+            old.fill('\u0000')
+            val box = ScrollView(this)
+            lateinit var d: android.app.AlertDialog
+            lateinit var panel: NewPasswordPanel
+            panel = NewPasswordPanel(this, "Master password baru", "Kunci pemulihan dan sidik jari tetap berlaku.", "Ganti") { chars, reset ->
+                async({ store.changePassword(chars, VaultSession.target(this)) }) { r ->
+                    r.onSuccess { d.dismiss(); kit.toast("Master password diganti") }.onFailure { reset(); panel.error("Gagal: ${it.message}") }
+                }
+            }
+            box.addView(panel.view.apply { setPadding(kit.dp(24), kit.dp(24), kit.dp(24), kit.dp(16)) })
+            d = kit.dialog(this, box)
+        }
+    }
+
+    private fun recalibrate() {
+        askPassword("Kalibrasi ulang") { pw ->
+            kit.toast("Mengukur…")
+            async({
+                val p = VaultCrypto.calibrate()
+                prefs.kdfM = p.m; prefs.kdfT = p.t
+                store.changePassword(pw, p)
+                p
+            }) { r -> r.onSuccess { kit.toast("Argon2id ${it.m / 1024} MiB, ${it.t} putaran"); show() }.onFailure { kit.toast("Gagal: ${it.message}") } }
+        }
+    }
+
     private fun destroyVault() {
         kit.confirm(this, "Hapus brankas?", "Semua entri di HP ini dihapus permanen. Pastikan kamu punya cadangan kalau masih butuh isinya.", "Lanjut", danger = true) {
             askPassword("Konfirmasi hapus") { pw ->
