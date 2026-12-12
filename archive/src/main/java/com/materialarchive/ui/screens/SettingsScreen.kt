@@ -1,5 +1,7 @@
 package com.materialarchive.ui.screens
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,16 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +39,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.materialarchive.BuildConfig
 import com.materialarchive.app
 import com.materialarchive.ui.TabBarClearance
+import com.materialarchive.ui.components.AmoledRow
+import com.materialarchive.ui.components.HapticsRow
+import com.materialarchive.ui.components.LevelRow
+import com.materialarchive.ui.components.ModeRow
+import com.materialarchive.ui.components.MotionSliders
+import com.materialarchive.ui.components.PaletteGrid
+import com.materialarchive.ui.components.SliderRow
+import com.materialarchive.ui.components.SpringPreviewRow
+import com.materialforu.design.tokens.SettingsText
+import com.materialforu.design.tokens.Shapes
 import com.materialarchive.ui.components.ConnectedButtonGroup
 import com.materialarchive.ui.components.ExpressiveSlider
 import com.materialarchive.ui.components.Group
@@ -84,7 +86,9 @@ fun SettingsScreen(onLogin: () -> Unit) {
             bottom = insets.calculateBottomPadding() + TabBarClearance,
         ),
     ) {
-        item(key = "title") { PageTitle("Setelan") }
+        // Same skeleton as materialBoard and materialVault (design/SETTINGS.md): the app's own sections first, then
+        // Tampilan, Gerak & sentuhan, Privasi, Tentang.
+        item(key = "title") { PageTitle(SettingsText.TITLE) }
 
         // ---------- Akun ----------
         item(key = "accountLabel") { SectionLabel("Akun AO3") }
@@ -97,14 +101,14 @@ fun SettingsScreen(onLogin: () -> Unit) {
                         index = 0,
                         count = 2,
                         subtitle = "Masuk ke AO3 · karya khusus anggota bisa dibaca",
-                        icon = Icons.Rounded.Person,
+                        icon = Symbols.Person.vector,
                         iconTint = MaterialTheme.colorScheme.primary,
                     )
                     GroupRow(
                         title = if (loggingOut) "Sedang keluar…" else "Keluar",
                         index = 1,
                         count = 2,
-                        icon = Icons.AutoMirrored.Rounded.Logout,
+                        icon = Symbols.Logout.vector,
                         onClick = if (loggingOut) null else ({ confirmLogout = true }),
                     )
                 } else {
@@ -113,7 +117,7 @@ fun SettingsScreen(onLogin: () -> Unit) {
                         index = 0,
                         count = 1,
                         subtitle = "Kata sandi tidak disimpan; hanya cookie sesi di ponsel ini.",
-                        icon = Icons.AutoMirrored.Rounded.Login,
+                        icon = Symbols.Login.vector,
                         iconTint = MaterialTheme.colorScheme.primary,
                         onClick = onLogin,
                     )
@@ -121,165 +125,62 @@ fun SettingsScreen(onLogin: () -> Unit) {
             }
         }
 
-        // ---------- Tampilan ----------
-        item(key = "lookLabel") { SectionLabel("Tampilan") }
-        item(key = "theme") {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                ConnectedButtonGroup(
-                    options = listOf("Sistem", "Terang", "Gelap"),
-                    selected = settings.themeMode,
-                    onSelect = { repo.setThemeMode(it) },
-                )
-            }
-        }
-        item(key = "palettes") {
-            val defs = Palettes.all.filter { it.id != "dynamic" || Palettes.dynamicAvailable }
-            FlowRow(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                defs.forEach { def ->
-                    val (p, s, t) = remember(def.id, settings.customHue) { Palettes.swatch(context, def, settings.customHue) }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp)) {
-                        PaletteSwatch(
-                            primary = p,
-                            secondary = s,
-                            tertiary = t,
-                            selected = settings.palette == def.id,
-                            label = def.name,
-                            onClick = { repo.setPalette(def.id) },
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = def.name,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                        )
-                    }
-                }
-            }
-        }
-        if (settings.palette == "custom") {
-            item(key = "hue") {
-                var hue by remember(settings.customHue) { mutableFloatStateOf(settings.customHue) }
-                Column(Modifier.padding(horizontal = 20.dp)) {
-                    Text(
-                        "Rona kustom · ${hue.roundToInt()}°",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    ExpressiveSlider(
-                        value = hue,
-                        onValueChange = { hue = it },
-                        valueRange = 0f..360f,
-                        step = 5f,
-                        onValueChangeFinished = { repo.setCustomHue(hue) },
-                    )
-                }
-            }
-        }
-        item(key = "amoled") {
-            Group(Modifier.padding(top = 8.dp)) {
-                SwitchRow(
-                    title = "Hitam pekat",
-                    checked = settings.amoled,
-                    index = 0,
-                    count = 1,
-                    subtitle = "Latar hitam murni di mode gelap (layar AMOLED)",
-                    icon = Icons.Rounded.Contrast,
-                    onCheckedChange = { repo.setAmoled(it) },
-                )
-            }
-        }
-
-        // ---------- Gerak ----------
-        item(key = "motionLabel") { SectionLabel("Gerak & sentuhan") }
-        item(key = "motionLevel") {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                ConnectedButtonGroup(
-                    options = Level.entries.map { it.label },
-                    selected = settings.motionLevel,
-                    onSelect = { repo.setMotionLevel(it) },
-                )
-                Text(
-                    "Tenang: tanpa pantulan. Mati: untuk yang sensitif gerak.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp),
-                )
-            }
-        }
-        if (settings.motionLevel != Level.Off.ordinal) item(key = "motion") {
-            var speed by remember(settings.motionSpeed) { mutableFloatStateOf(settings.motionSpeed.toFloat()) }
-            var bounce by remember(settings.motionBounce) { mutableFloatStateOf(settings.motionBounce.toFloat()) }
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Text(
-                    "Kecepatan animasi · ${speed.roundToInt()}%",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                ExpressiveSlider(
-                    value = speed,
-                    onValueChange = { speed = it },
-                    valueRange = SpringKind.SPEED_MIN.toFloat()..SpringKind.SPEED_MAX.toFloat(),
-                    step = 10f,
-                    onValueChangeFinished = { repo.setMotionSpeed(speed.roundToInt()) },
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Pantulan · ${bounce.roundToInt()}%",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                ExpressiveSlider(
-                    value = bounce,
-                    onValueChange = { bounce = it },
-                    valueRange = SpringKind.BOUNCE_MIN.toFloat()..SpringKind.BOUNCE_MAX.toFloat(),
-                    step = 5f,
-                    onValueChangeFinished = { repo.setMotionBounce(bounce.roundToInt()) },
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "Ketuk untuk mencoba pegas",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(6.dp))
-                SpringPreview()
-                Spacer(Modifier.height(12.dp))
-            }
-        }
-        item(key = "haptics") {
-            Group {
-                SwitchRow(
-                    title = "Getaran",
-                    checked = settings.haptics,
-                    index = 0,
-                    count = 1,
-                    subtitle = "Getaran ringan saat memilih dan menekan",
-                    icon = Icons.Rounded.Vibration,
-                    onCheckedChange = { repo.setHaptics(it) },
-                )
-            }
-        }
-
         // ---------- Membaca ----------
         item(key = "readLabel") { SectionLabel("Membaca") }
         item(key = "reading") { ReadingControls(settings, repo) }
 
-        // ---------- Data ----------
-        item(key = "dataLabel") { SectionLabel("Data") }
-        item(key = "data") {
+        // ---------- Tampilan ----------
+        item(key = "lookLabel") { SectionLabel(SettingsText.LOOK) }
+        item(key = "palettes") { PaletteGrid(settings.palette, settings.customHue) { repo.setPalette(it) } }
+        if (settings.palette == "custom") {
+            item(key = "hue") {
+                Group {
+                    SliderRow("Rona kustom", settings.customHue.roundToInt(), "°", 0..360, index = 0, count = 1, step = 5) {
+                        repo.setCustomHue(it.toFloat())
+                    }
+                }
+                Spacer(Modifier.height(Shapes.ROW_GROUP_GAP.dp))
+            }
+        }
+        item(key = "look") {
+            Group {
+                ModeRow(settings.themeMode, index = 0, count = 2) { repo.setThemeMode(it) }
+                AmoledRow(settings.amoled, index = 1, count = 2) { repo.setAmoled(it) }
+            }
+        }
+
+        // ---------- Gerak & sentuhan ----------
+        item(key = "motionLabel") { SectionLabel(SettingsText.MOTION) }
+        item(key = "motion") {
+            val on = settings.motionLevel != Level.Off.ordinal
+            val count = if (on) 5 else 2
+            Group {
+                LevelRow(settings.motionLevel, index = 0, count = count) { repo.setMotionLevel(it) }
+                if (on) {
+                    MotionSliders(
+                        speed = settings.motionSpeed,
+                        bounce = settings.motionBounce,
+                        index = 1,
+                        count = count,
+                        onSpeed = { repo.setMotionSpeed(it) },
+                        onBounce = { repo.setMotionBounce(it) },
+                    )
+                    SpringPreviewRow(index = 3, count = count)
+                }
+                HapticsRow(settings.haptics, index = count - 1, count = count) { repo.setHaptics(it) }
+            }
+        }
+
+        // ---------- Privasi ----------
+        item(key = "privacyLabel") { SectionLabel(SettingsText.PRIVACY) }
+        item(key = "privacy") {
             Group {
                 GroupRow(
                     title = "Hapus riwayat baca",
                     index = 0,
                     count = 2,
                     subtitle = "Karya tersimpan tidak ikut terhapus",
-                    icon = Icons.Rounded.DeleteSweep,
+                    icon = Symbols.DeleteSweep.vector,
                     onClick = { confirmClear = true },
                 )
                 GroupRow(
@@ -287,7 +188,7 @@ fun SettingsScreen(onLogin: () -> Unit) {
                     index = 1,
                     count = 2,
                     subtitle = "Halaman AO3 akan diambil ulang saat dibuka",
-                    icon = Icons.Rounded.Refresh,
+                    icon = Symbols.Refresh.vector,
                     onClick = {
                         a.client.clearCache()
                         Toast.makeText(context, "Cache dikosongkan", Toast.LENGTH_SHORT).show()
@@ -297,7 +198,7 @@ fun SettingsScreen(onLogin: () -> Unit) {
         }
 
         // ---------- Tentang ----------
-        item(key = "aboutLabel") { SectionLabel("Tentang") }
+        item(key = "aboutLabel") { SectionLabel(SettingsText.ABOUT) }
         item(key = "about") {
             Group {
                 GroupRow(
@@ -307,14 +208,14 @@ fun SettingsScreen(onLogin: () -> Unit) {
                     subtitle = "Aplikasi tidak resmi untuk membaca Archive of Our Own. " +
                         "Tidak berafiliasi dengan AO3 atau Organization for Transformative Works.",
                     subtitleMaxLines = 4,
-                    icon = Icons.Rounded.Info,
+                    icon = Symbols.Info.vector,
                 )
                 GroupRow(
-                    title = "Lisensi pihak ketiga",
+                    title = SettingsText.LICENSES,
                     index = 1,
                     count = 2,
                     subtitle = "Google Sans Flex (OFL 1.1), AndroidX, OkHttp, Jsoup",
-                    icon = Icons.Rounded.Gavel,
+                    icon = Symbols.Gavel.vector,
                     onClick = { showLicense = true },
                 )
             }

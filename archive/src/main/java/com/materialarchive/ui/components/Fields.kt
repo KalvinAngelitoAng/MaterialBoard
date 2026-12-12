@@ -1,14 +1,12 @@
 package com.materialarchive.ui.components
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,11 +36,11 @@ fun PillTextField(
             .fillMaxWidth()
             .heightIn(min = 56.dp),
         placeholder = { Text(placeholder, maxLines = 1) },
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+        leadingIcon = { Icon(Symbols.Search.vector, contentDescription = null) },
         trailingIcon = if (value.isNotEmpty()) {
             {
                 IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Kosongkan")
+                    Icon(Symbols.Close.vector, contentDescription = "Kosongkan")
                 }
             }
         } else {
@@ -69,6 +67,6 @@ fun PillTextField(
 @Composable
 fun BackButton(onBack: () -> Unit) {
     IconButton(onClick = onBack) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
+        Icon(Symbols.ArrowBack.vector, contentDescription = "Kembali")
     }
 }

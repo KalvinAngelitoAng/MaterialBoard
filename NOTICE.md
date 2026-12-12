@@ -124,3 +124,10 @@ materialBoard tidak berafiliasi dengan Google.
 - `design/view/.../InlineUi.kt` menulis ulang format slice dan bundle gaya dari `androidx.autofill` 1.1
   (Apache License 2.0) agar materialBoard dan materialVault tetap tanpa dependensi; tidak ada kode AndroidX yang
   disalin ke APK.
+
+# Ikon
+
+`design/tokens/.../Symbols.kt` dan ikon aplikasi (`*/src/main/res/drawable/ic_launcher_*.xml`) memuat data jalur dari
+**Material Symbols** (Rounded, berat 400, ukuran optik 24), © Google LLC, dilisensikan **Apache License 2.0**
+(https://github.com/google/material-design-icons). Diambil dari paket npm `@material-symbols/svg-400` 0.51.0 oleh
+`tools/design/symbols.mjs` dan `tools/design/app_icons.mjs`. Glyph `Ghost` digambar sendiri dengan grid yang sama.

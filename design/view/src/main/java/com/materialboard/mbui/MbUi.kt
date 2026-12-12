@@ -17,6 +17,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import com.materialforu.design.tokens.Springs
+import com.materialforu.design.tokens.Components
 
 /*
  * materialBoard's Material 3 Expressive widgets, drawn by hand (no libraries). Every state change is a spring from
@@ -127,7 +128,7 @@ class MbSwitch(context: Context) : MbView(context) {
 
     init { isClickable = true; contentDescription = "Switch" }
 
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(dp(52f).toInt(), dp(32f).toInt())
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(dp(Components.SWITCH_WIDTH).toInt(), dp(Components.SWITCH_HEIGHT).toInt())
 
     override fun step(dt: Float) = pos.step(dt) or press.step(dt)
 
@@ -188,19 +189,32 @@ class MbButtonGroup(context: Context, private val labels: List<String>) : MbView
 
     init { tp.typeface = MbFont.get(context, 600, 40); tp.textSize = sp(14f); isClickable = true }
 
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), dp(48f).toInt())
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), dp(Components.BUTTON_GROUP_HEIGHT).toInt())
 
     override fun step(dt: Float): Boolean { var m = false; for (s in sel) if (s.step(dt)) m = true; for (s in press) if (s.step(dt)) m = true; return m }
 
-    private fun segW() = (width - dp(2f) * (labels.size - 1)) / labels.size
+    private val gapPx get() = dp(Components.BUTTON_GROUP_GAP)
+    /** Left edges and widths: the selected segment grows to ×1.18 the others (spring-driven, like Compose's Kit). */
+    private val lefts = FloatArray(labels.size)
+    private val widths = FloatArray(labels.size)
+    private fun layoutSegments() {
+        val grow = Components.BUTTON_GROUP_SELECTED_GROW - 1f
+        var total = 0f
+        for (i in labels.indices) { widths[i] = 1f + grow * sel[i].value.coerceIn(0f, 1.2f); total += widths[i] }
+        val free = width - gapPx * (labels.size - 1)
+        var x = 0f
+        for (i in labels.indices) { widths[i] = free * widths[i] / total; lefts[i] = x; x += widths[i] + gapPx }
+    }
 
     override fun paint(c: Canvas) {
-        val h = height.toFloat(); val sw = segW()
+        val h = height.toFloat()
+        layoutSegments()
+        val innerBase = dp(Components.BUTTON_GROUP_INNER)
         for (i in labels.indices) {
             val s = sel[i].value.coerceIn(0f, 1.1f); val sp = s.coerceIn(0f, 1f)
             val pr = press[i].value
-            val l = i * (sw + dp(2f)); val r = l + sw
-            val inner = dp(8f) + (h / 2 - dp(8f)) * sp - dp(4f) * pr
+            val l = lefts[i]; val r = l + widths[i]
+            val inner = innerBase + (h / 2 - innerBase) * sp - dp(4f) * pr
             val outer = h / 2
             val left = if (i == 0) outer else inner
             val right = if (i == labels.size - 1) outer else inner
@@ -213,7 +227,7 @@ class MbButtonGroup(context: Context, private val labels: List<String>) : MbView
             tp.color = fg
             val label = labels[i]
             val tw = tp.measureText(label)
-            val check = dp(18f) * sp
+            val check = dp(Components.BUTTON_GROUP_CHECK) * sp
             val cx = (l + r) / 2 + check / 2
             drawText(c, label, cx, h / 2)
             if (check > dp(1f)) {
@@ -228,7 +242,9 @@ class MbButtonGroup(context: Context, private val labels: List<String>) : MbView
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val i = (e.x / (segW() + dp(2f))).toInt().coerceIn(0, labels.size - 1)
+        layoutSegments()
+        var i = labels.size - 1
+        for (k in labels.indices) if (e.x < lefts[k] + widths[k] + gapPx / 2) { i = k; break }
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { downIdx = i; press[i].to(1f, "keyDown"); invalidate() }
             MotionEvent.ACTION_UP -> {
@@ -274,9 +290,9 @@ class MbSlider(context: Context, private val lo: Int, private val hi: Int, priva
         val cy = height / 2f + dp(6f)
         val f = pos.value.coerceIn(0f, 1f)
         val hx = trackL + (trackR - trackL) * f
-        val gap = dp(6f)
-        val th = dp(16f)
-        val hw = dp(4f) - dp(2f) * drag.value
+        val gap = dp(Components.SLIDER_GAP)
+        val th = dp(Components.SLIDER_TRACK)
+        val hw = dp(Components.SLIDER_HANDLE) - dp(Components.SLIDER_HANDLE - Components.SLIDER_HANDLE_DRAGGING) * drag.value
         paint.color = t.primary
         if (hx - gap - trackL > 0) {
             rect.set(trackL, cy - th / 2, hx - gap, cy + th / 2)
@@ -359,7 +375,7 @@ class PaletteSwatch(context: Context, var colors: IntArray) : MbView(context) {
 
     init { isClickable = true }
 
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(dp(64f).toInt(), dp(64f).toInt())
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(dp(Components.SWATCH).toInt(), dp(Components.SWATCH).toInt())
 
     override fun step(dt: Float) = selS.step(dt) or press.step(dt)
 
@@ -376,8 +392,8 @@ class PaletteSwatch(context: Context, var colors: IntArray) : MbView(context) {
         paint.color = colors[2]; c.drawRect(rect.centerX(), rect.centerY(), rect.right, rect.bottom, paint)
         c.restore()
         if (s > 0.02f) {
-            paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(2.5f)
-            paint.color = (t.onSurface and 0x00FFFFFF) or ((255 * s.coerceIn(0f, 1f)).toInt() shl 24)
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(Components.SWATCH_RING)
+            paint.color = (t.primary and 0x00FFFFFF) or ((255 * s.coerceIn(0f, 1f)).toInt() shl 24)
             rect.inset(-dp(4f), -dp(4f)); c.drawRoundRect(rect, r + dp(4f), r + dp(4f), paint)
             paint.style = Paint.Style.FILL
             // check badge
@@ -426,5 +442,47 @@ class ShapeBg(context: Context, private val lobes: Int, private val amp: Float, 
             else -> { MbShapes.polar(path, w / 2, h / 2, min(w, h) / 2, lobes, amp); c.drawPath(path, paint) }
         }
         c.restore()
+    }
+}
+
+
+/**
+ * Spring preview (the same as materialArchive's): a 48 dp primary ball on a 64 dp pill; a tap sends it to the other
+ * end with the "ui" spring, its corners tightening on the way. Follows the motion level (Mati = it jumps).
+ */
+class SpringPreview(context: Context) : MbView(context) {
+    private val pos = Spring(0f)
+    private var at = 0f
+
+    init { isClickable = true; contentDescription = "Coba pegas" }
+
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), dp(Components.PREVIEW_HEIGHT).toInt())
+
+    override fun step(dt: Float) = pos.step(dt)
+
+    override fun paint(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        paint.color = t.surfaceHigh
+        rect.set(0f, 0f, w, h); c.drawRoundRect(rect, h / 2, h / 2, paint)
+        val pad = (h - dp(Components.PREVIEW_BALL)) / 2
+        val ball = dp(Components.PREVIEW_BALL)
+        val p = pos.value
+        val x = pad + (w - 2 * pad - ball) * p
+        val corner = dp(Components.PREVIEW_CORNER) + (dp(Components.PREVIEW_CORNER_MOVED) - dp(Components.PREVIEW_CORNER)) * p.coerceIn(0f, 1f)
+        paint.color = t.primary
+        rect.set(x, pad, x + ball, pad + ball); c.drawRoundRect(rect, corner, corner, paint)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        at = 1f - at
+        if (Motion.level == Motion.OFF) pos.snap(at) else pos.to(at, "ui")
+        haptic(); invalidate()
+        return true
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP) performClick()
+        return true
     }
 }

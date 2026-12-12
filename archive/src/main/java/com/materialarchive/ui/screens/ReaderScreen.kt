@@ -1,5 +1,7 @@
 package com.materialarchive.ui.screens
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -30,15 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -443,7 +436,7 @@ private fun ImageCard(block: Block.Image, colors: ReaderColors, modifier: Modifi
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Image, contentDescription = null, tint = colors.accent)
+        Icon(Symbols.Image.vector, contentDescription = null, tint = colors.accent)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Gambar · ketuk untuk membuka", color = colors.text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -478,7 +471,7 @@ fun ChapterFooter(
         Text("✦   ✦   ✦", color = colors.dim, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(24.dp))
         if (hasNext) {
-            MorphButton(text = "Bab berikutnya", icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight, onClick = onNext)
+            MorphButton(text = "Bab berikutnya", icon = Symbols.ChevronRight.vector, onClick = onNext)
         } else {
             Text("Tamat untuk saat ini", color = colors.text, style = MaterialTheme.typography.titleMedium)
         }
@@ -623,7 +616,7 @@ fun ReaderScreen(workId: Long, initialChapter: Int, onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali", tint = colors.text)
+                    Icon(Symbols.ArrowBack.vector, contentDescription = "Kembali", tint = colors.text)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -642,7 +635,7 @@ fun ReaderScreen(workId: Long, initialChapter: Int, onBack: () -> Unit) {
                     )
                 }
                 IconButton(onClick = { showChapters = true }, enabled = detail != null) {
-                    Icon(Icons.AutoMirrored.Rounded.List, contentDescription = "Daftar bab", tint = colors.text)
+                    Icon(Symbols.List.vector, contentDescription = "Daftar bab", tint = colors.text)
                 }
             }
 
@@ -661,7 +654,7 @@ fun ReaderScreen(workId: Long, initialChapter: Int, onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = { vm.openChapter(state.chapterIndex - 1) }, enabled = hasPrev && !state.loading) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Bab sebelumnya")
+                    Icon(Symbols.ChevronLeft.vector, contentDescription = "Bab sebelumnya")
                 }
                 Text(
                     text = if (chapterCount > 0) {
@@ -674,10 +667,10 @@ fun ReaderScreen(workId: Long, initialChapter: Int, onBack: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
                 IconButton(onClick = { showText = true }) {
-                    Icon(Icons.Rounded.TextFields, contentDescription = "Tampilan teks")
+                    Icon(Symbols.TextFields.vector, contentDescription = "Tampilan teks")
                 }
                 IconButton(onClick = { vm.openChapter(state.chapterIndex + 1) }, enabled = hasNext && !state.loading) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Bab berikutnya")
+                    Icon(Symbols.ChevronRight.vector, contentDescription = "Bab berikutnya")
                 }
             }
         }
@@ -888,7 +881,7 @@ private fun NotesCard(
         ) {
             Text(title, color = colors.text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Icon(
-                if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                if (open) Symbols.ChevronUp.vector else Symbols.ChevronDown.vector,
                 contentDescription = if (open) "Lipat" else "Buka",
                 tint = colors.dim,
             )

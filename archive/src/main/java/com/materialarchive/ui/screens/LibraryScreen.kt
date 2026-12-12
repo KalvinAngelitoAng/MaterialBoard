@@ -1,5 +1,7 @@
 package com.materialarchive.ui.screens
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -12,10 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -76,7 +74,7 @@ fun LibraryScreen(
             if (history.isEmpty()) {
                 item(key = "emptyHistory") {
                     MessagePanel(
-                        icon = Icons.Rounded.History,
+                        icon = Symbols.History.vector,
                         title = "Belum ada riwayat",
                         message = "Karya yang kamu baca akan muncul di sini, lengkap dengan posisi terakhirnya.",
                     )
@@ -115,7 +113,7 @@ fun LibraryScreen(
             if (saved.isEmpty()) {
                 item(key = "emptySaved") {
                     MessagePanel(
-                        icon = Icons.Rounded.BookmarkBorder,
+                        icon = Symbols.Bookmark.vector,
                         title = "Belum ada karya tersimpan",
                         message = "Ketuk ikon simpan di halaman karya untuk menaruhnya di sini.",
                     )
@@ -208,7 +206,7 @@ private fun LibraryRow(
                 }
             }
             IconButton(onClick = onRemove) {
-                Icon(Icons.Rounded.Close, contentDescription = removeLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Symbols.Close.vector, contentDescription = removeLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

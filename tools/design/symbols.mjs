@@ -1,0 +1,84 @@
+// Builds design/tokens/.../Symbols.kt: the one icon set of materialBoard, materialVault and materialArchive.
+// Source: Material Symbols Rounded, weight 400, optical size 24 (Apache License 2.0), plus the few glyphs below that
+// Material Symbols does not have (drawn on the same 960 grid with the same 60-unit stroke).
+// Usage (from the repo root):
+//   npm i --no-save @material-symbols/svg-400@0.51.0 && node tools/design/symbols.mjs > design/tokens/src/main/java/com/materialforu/design/tokens/Symbols.kt
+import { readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+// node_modules of the current directory (run it from where you installed the package), or SYMBOLS_DIR
+const base = process.env.SYMBOLS_DIR || (process.cwd() + '/node_modules/@material-symbols/svg-400/rounded/');
+if (!existsSync(base + 'search.svg')) throw new Error('Material Symbols not found in ' + base);
+
+// Kotlin name → [Material Symbols file (-fill = filled), mirrored in right-to-left layouts]
+const SET = {
+  // navigation and actions
+  ArrowBack: ['arrow_back', true], ChevronRight: ['chevron_right', true], ChevronLeft: ['chevron_left', true],
+  ChevronDown: ['keyboard_arrow_down'], ChevronUp: ['keyboard_arrow_up'], Close: ['close'], Check: ['check'],
+  Add: ['add'], Edit: ['edit'], Delete: ['delete'], DeleteSweep: ['delete_sweep'], Search: ['search'],
+  SearchOff: ['search_off'], ManageSearch: ['manage_search', true], Refresh: ['refresh'], Share: ['share'],
+  OpenInBrowser: ['open_in_browser'], OpenInFull: ['open_in_full'], Swap: ['swap_horiz'], Copy: ['content_copy'],
+  Clipboard: ['content_paste'], Pin: ['keep'], PinFilled: ['keep-fill'], Download: ['download'], Upload: ['upload'],
+  Link: ['link'], Backspace: ['backspace'], Login: ['login', true], Logout: ['logout', true], List: ['list', true],
+  // settings
+  Settings: ['settings'], SettingsFilled: ['settings-fill'], Palette: ['palette'], Contrast: ['contrast'],
+  Animation: ['animation'], Vibration: ['mobile_vibrate'], Lock: ['lock'], Shield: ['shield'], Key: ['key'],
+  Fingerprint: ['fingerprint'], Visibility: ['visibility'], VisibilityOff: ['visibility_off'], Info: ['info'],
+  Gavel: ['gavel'], Language: ['language'], Keyboard: ['keyboard'], OneHand: ['back_hand'], Image: ['image'],
+  Schedule: ['schedule'], History: ['history'], Warning: ['warning'], CloudOff: ['cloud_off'], Casino: ['casino'],
+  Person: ['person'], TaskAlt: ['task_alt'], Brush: ['brush'], TextFields: ['text_fields'], Sparkle: ['wand_stars'],
+  // states
+  Star: ['star'], StarFilled: ['star-fill'], Favorite: ['favorite'], FavoriteFilled: ['favorite-fill'],
+  Bookmark: ['bookmark'], BookmarkFilled: ['bookmark-fill'],
+  // reading (materialArchive)
+  Explore: ['explore'], ExploreFilled: ['explore-fill'], Library: ['local_library'], LibraryFilled: ['local_library-fill'],
+  MenuBook: ['menu_book', true], AutoStories: ['auto_stories'], Category: ['category'], Tv: ['tv'],
+  TheaterComedy: ['theater_comedy'], SportsEsports: ['sports_esports'], MusicNote: ['music_note'], Movie: ['movie'],
+  // emoji categories (materialBoard): recent, smileys, people, animals, food, travel, activity, objects, symbols, flags
+  Mood: ['mood'], EmojiPeople: ['emoji_people'], EmojiNature: ['emoji_nature'], EmojiFood: ['emoji_food_beverage'],
+  EmojiTravel: ['emoji_transportation'], EmojiActivity: ['sports_soccer'], EmojiObjects: ['emoji_objects'],
+  EmojiSymbols: ['emoji_symbols'], Flag: ['flag'], Pets: ['pets'],
+};
+
+// Glyphs Material Symbols lacks. Written top-down on 0..960 and shifted to the -960..0 grid below.
+const CUSTOM = {
+  // materialBoard's incognito ghost: outlined body with a zigzag hem, two filled eyes
+  Ghost: 'M480 80C646 80 800 214 800 400L800 880L720 820L640 880L560 820L480 880L400 820L320 880L240 820L160 880L160 400C160 214 314 80 480 80Z' +
+         'M480 140C350 140 220 250 220 400L220 768L240 753L320 813L400 753L480 813L560 753L640 813L720 753L740 768L740 400C740 250 610 140 480 140Z' +
+         'M335 420C335 395 355 375 380 375C405 375 425 395 425 420C425 445 405 465 380 465C355 465 335 445 335 420Z' +
+         'M535 420C535 395 555 375 580 375C605 375 625 395 625 420C625 445 605 465 580 465C555 465 535 445 535 420Z',
+};
+const shiftDown = d => d.replace(/([MLC])([^MLCZ]*)/g, (_, c, args) => {
+  const n = args.trim().split(/[\s,]+/).map(Number);
+  for (let i = 1; i < n.length; i += 2) n[i] -= 960;
+  return c + n.join(' ');
+});
+
+const out = [];
+for (const [name, [file, mirror]] of Object.entries(SET)) {
+  const svg = readFileSync(base + file + '.svg', 'utf8');
+  const paths = [...svg.matchAll(/<path[^>]* d="([^"]+)"/g)].map(m => m[1]);
+  if (paths.length !== 1) throw new Error(file + ': ' + paths.length + ' paths');
+  out.push(`    val ${name} = Symbol("${name}", "${paths[0]}"${mirror ? ', autoMirror = true' : ''})`);
+}
+for (const [name, d] of Object.entries(CUSTOM)) out.push(`    val ${name} = Symbol("${name}", "${shiftDown(d)}")`);
+
+console.log(`package com.materialforu.design.tokens
+
+// GENERATED by tools/design/symbols.mjs: do not edit by hand.
+
+/**
+ * The one icon set of every material app: Material Symbols Rounded (weight 400, optical size 24, Apache License 2.0)
+ * plus a few glyphs drawn on the same grid (see [Ghost]). Each icon is SVG path data on Material Symbols' 960-unit
+ * grid (viewBox 0 -960 960 960); [PathData] parses it, :design:view draws it on a Canvas and :design:compose turns it
+ * into an ImageVector. "…Filled" is the filled variant, used for selected or active states.
+ *
+ * Not in this set: the keys of materialBoard's keyboard (shift, backspace, enter, emoji, space), which are drawn
+ * parametrically so their stroke follows the key size (design/view Icons.kt).
+ */
+object Symbols {
+${out.join('\n')}
+
+    val all: List<Symbol> = listOf(
+${Object.keys(SET).concat(Object.keys(CUSTOM)).map(n => '        ' + n + ',').join('\n')}
+    )
+}`);

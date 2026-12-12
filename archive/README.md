@@ -67,7 +67,6 @@ daftar jebakan yang sudah pernah terjadi, dan daftar uji sebelum rilis.
 | compileSdk / targetSdk / minSdk | **37 / 36 / 29** | Android 10 ke atas. compileSdk 37 diwajibkan oleh metadata library terbaru |
 | Compose BOM | 2026.09.00 | Untuk modul Compose selain Material3 |
 | Material3 | **1.5.0** | Rilis stabil pertama yang memuat komponen Expressive (`MaterialExpressiveTheme`, `MotionScheme.expressive()`, `LoadingIndicator`, `MaterialShapes`) |
-| material-icons-extended | 1.7.8 | Ikon Rounded/Outlined; dipangkas R8 saat rilis |
 | activity-compose | 1.11.0 | `enableEdgeToEdge`, `BackHandler` |
 | navigation-compose | 2.9.5 | Rute berbasis string |
 | lifecycle (viewmodel/runtime compose) | 2.9.4 | `viewModel { }`, `collectAsStateWithLifecycle` |
@@ -827,5 +826,6 @@ Aturan umum yang mencegah bug:
 | OkHttp | Apache 2.0 |
 | Jsoup | MIT |
 
-Ikon aplikasi adalah vektor buatan sendiri. Bahasa desain mengikuti materialBoard/materialVault, tetapi kodenya ditulis
-ulang di Compose, tanpa menyalin berkas dari repositori tersebut.
+Ikon aplikasi termasuk keluarga ikon materialForU (bentuk dan tata letak yang sama dengan materialBoard dan materialVault,
+dengan palet Merah arsip dan glyph buku dari set ikon bersama), dibuat oleh `tools/design/app_icons.mjs`. Ikon di dalam
+aplikasi adalah Material Symbols Rounded (Apache 2.0) dari `design/tokens`, lihat [design/README.md](../design/README.md).

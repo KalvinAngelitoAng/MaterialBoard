@@ -1,5 +1,7 @@
 package com.materialarchive.ui.components
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,13 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.TaskAlt
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -127,7 +122,7 @@ fun MessagePanel(
 @Composable
 fun ErrorPanel(message: String, modifier: Modifier = Modifier, onRetry: () -> Unit) {
     MessagePanel(
-        icon = Icons.Rounded.CloudOff,
+        icon = Symbols.CloudOff.vector,
         title = "Ada kendala",
         message = message,
         modifier = modifier,
@@ -308,7 +303,7 @@ fun WorkCard(
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     Icon(
-                        imageVector = if (work.complete) Icons.Rounded.TaskAlt else Icons.Rounded.Schedule,
+                        imageVector = if (work.complete) Symbols.TaskAlt.vector else Symbols.Schedule.vector,
                         contentDescription = if (work.complete) "Selesai" else "Berlanjut",
                         tint = if (work.complete) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -336,7 +331,7 @@ fun WorkCard(
                     if (work.hasWarnings) {
                         SmallChip(
                             text = "Peringatan",
-                            icon = Icons.Rounded.Warning,
+                            icon = Symbols.Warning.vector,
                             container = MaterialTheme.colorScheme.errorContainer,
                             content = MaterialTheme.colorScheme.onErrorContainer,
                         )
@@ -365,8 +360,8 @@ fun WorkCard(
             ) {
                 StatLabel(null, work.words, "Kata")
                 StatLabel(null, work.chapters, "Bab")
-                StatLabel(Icons.Rounded.Favorite, work.kudos, "Kudos")
-                StatLabel(Icons.Rounded.Visibility, work.hits, "Hits")
+                StatLabel(Symbols.FavoriteFilled.vector, work.kudos, "Kudos")
+                StatLabel(Symbols.Visibility.vector, work.hits, "Hits")
             }
         }
     }

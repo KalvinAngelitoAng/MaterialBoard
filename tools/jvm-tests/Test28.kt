@@ -166,6 +166,35 @@ fun main() {
         TypeScale.all.chunked(3).all { g -> g[0].size > g[1].size && g[1].size > g[2].size })
     check("only labels are rounded", TypeScale.all.all { it.rounded == it.name.startsWith("label") })
 
+    // ---- icon set ----
+    check("icon set has unique names", Symbols.all.map { it.name }.toSet().size == Symbols.all.size)
+    var worstOut = 0f; var parsed = 0
+    for (sym in Symbols.all) {
+        val cmds = sym.commands
+        if (cmds.isNotEmpty() && cmds.first() is PathCmd.MoveTo) parsed++
+        val b = PathData.bounds(cmds)
+        worstOut = maxOf(worstOut, -b[0], b[2] - Symbol.GRID, Symbol.MIN_Y - b[1], b[3])
+    }
+    check("every icon parses and starts with a move", parsed == Symbols.all.size, "$parsed/${Symbols.all.size}")
+    check("every icon stays on the 960 grid", worstOut <= 1f, "max outside=$worstOut")
+    val p1 = PathData.parse("M10 20h5v5H0l1.5.5q2 2 4 0t4 0c1 1 2 2 3 3s4 4 5 5z")
+    check("path parser: h/v/H, implicit numbers, relative, smooth curves", p1.size == 10 &&
+        p1[1] == PathCmd.LineTo(15f, 20f) && p1[3] == PathCmd.LineTo(0f, 25f) && p1[4] == PathCmd.LineTo(1.5f, 25.5f) &&
+        p1[5] == PathCmd.QuadTo(3.5f, 27.5f, 5.5f, 25.5f) && p1[6] == PathCmd.QuadTo(7.5f, 23.5f, 9.5f, 25.5f) &&
+        p1[8] == PathCmd.CubicTo(13.5f, 29.5f, 16.5f, 32.5f, 17.5f, 33.5f) && p1[9] == PathCmd.Close, p1.toString())
+    check("path parser rejects arcs", runCatching { PathData.parse("M0 0a1 1 0 0 1 2 2") }.isFailure)
+    check("filled variants exist for selected states", listOf(Symbols.SettingsFilled, Symbols.ExploreFilled, Symbols.LibraryFilled,
+        Symbols.FavoriteFilled, Symbols.BookmarkFilled, Symbols.StarFilled, Symbols.PinFilled).all { it.commands.isNotEmpty() })
+    check("arrows mirror in right-to-left, others do not", Symbols.ArrowBack.autoMirror && Symbols.ChevronRight.autoMirror && !Symbols.Search.autoMirror)
+
+    // ---- settings skeleton and components ----
+    check("shared settings order: Tampilan, Gerak & sentuhan, Privasi, Lanjutan, Tentang",
+        SettingsText.ORDER == listOf("Tampilan", "Gerak & sentuhan", "Privasi", "Lanjutan", "Tentang"))
+    check("one title for every app's settings", SettingsText.TITLE == "Setelan")
+    check("mode options follow the stored 0/1/2", SettingsText.MODE_OPTIONS == listOf("Ikuti HP", "Terang", "Gelap"))
+    check("row group sizes come from Shapes", Components.ROW_MIN_HEIGHT == Shapes.ROW_MIN_HEIGHT && Components.BUTTON_GROUP_GAP == Shapes.ROW_GROUP_GAP)
+    check("touch targets are at least 48 dp", Components.ICON_BUTTON >= 48f && Components.BUTTON_HEIGHT >= 48f && Components.BUTTON_GROUP_HEIGHT >= 48f)
+
     println(if (fails == 0) "ALL PASSED" else "$fails FAILED")
     if (fails != 0) kotlin.system.exitProcess(1)
 }

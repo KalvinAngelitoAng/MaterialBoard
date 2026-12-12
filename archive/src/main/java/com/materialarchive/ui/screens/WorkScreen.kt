@@ -1,5 +1,7 @@
 package com.materialarchive.ui.screens
 
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -21,16 +23,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.OpenInBrowser
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -204,7 +196,7 @@ fun WorkScreen(
                         enabled = detail != null && !state.kudosBusy,
                     ) {
                         Icon(
-                            imageVector = if (state.kudosSent) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            imageVector = if (state.kudosSent) Symbols.FavoriteFilled.vector else Symbols.Favorite.vector,
                             contentDescription = "Beri kudos",
                             tint = if (state.kudosSent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.graphicsLayer {
@@ -223,7 +215,7 @@ fun WorkScreen(
                         enabled = detail != null,
                     ) {
                         Icon(
-                            imageVector = if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                            imageVector = if (saved) Symbols.BookmarkFilled.vector else Symbols.Bookmark.vector,
                             contentDescription = if (saved) "Hapus dari pustaka" else "Simpan ke pustaka",
                             tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -235,10 +227,10 @@ fun WorkScreen(
                             shareText(context, title, "$title$by\n${a.client.workUrl(workId)}")
                         },
                     ) {
-                        Icon(Icons.Rounded.Share, contentDescription = "Bagikan")
+                        Icon(Symbols.Share.vector, contentDescription = "Bagikan")
                     }
                     IconButton(onClick = { openInBrowser(context, a.client.workUrl(workId)) }) {
-                        Icon(Icons.Rounded.OpenInBrowser, contentDescription = "Buka di browser")
+                        Icon(Symbols.OpenInBrowser.vector, contentDescription = "Buka di browser")
                     }
                 },
             )
@@ -249,7 +241,7 @@ fun WorkScreen(
                 val resumeIndex = progress?.chapterIndex?.coerceIn(0, (detail.chapterList.size - 1).coerceAtLeast(0))
                 MorphFab(
                     text = if (resumeIndex != null) "Lanjut · Bab ${resumeIndex + 1}" else "Mulai membaca",
-                    icon = Icons.AutoMirrored.Rounded.MenuBook,
+                    icon = Symbols.MenuBook.vector,
                     expanded = fabExpanded,
                     onClick = { onRead(-1) },
                 )
@@ -316,7 +308,7 @@ private fun WorkBody(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = if (detail.complete) Icons.Rounded.TaskAlt else Icons.Rounded.Schedule,
+                                imageVector = if (detail.complete) Symbols.TaskAlt.vector else Symbols.Schedule.vector,
                                 contentDescription = null,
                                 tint = if (detail.complete) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp),

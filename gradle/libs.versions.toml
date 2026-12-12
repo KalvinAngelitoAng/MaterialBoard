@@ -7,7 +7,6 @@ kotlin = "2.3.10"
 compileSdk = "37"
 composeBom = "2026.09.00"
 material3 = "1.5.0"
-materialIcons = "1.7.8"
 graphicsShapes = "1.0.1"
 activityCompose = "1.11.0"
 navigationCompose = "2.9.5"
@@ -24,7 +23,6 @@ compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-animation = { module = "androidx.compose.animation:animation" }
 compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIcons" }
 graphics-shapes = { module = "androidx.graphics:graphics-shapes", version.ref = "graphicsShapes" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }

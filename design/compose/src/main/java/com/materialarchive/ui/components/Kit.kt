@@ -1,5 +1,14 @@
 package com.materialarchive.ui.components
 
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import com.materialforu.design.tokens.Components as C
+import com.materialforu.design.tokens.Symbols
+import com.materialarchive.ui.theme.vector
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -32,8 +41,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -90,14 +97,15 @@ import kotlin.math.roundToInt
 
 @Composable
 fun PageTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
-    Column(modifier.padding(start = 20.dp, top = 28.dp, end = 20.dp, bottom = 12.dp)) {
+    val inset = (C.PAGE_MARGIN + C.PAGE_TITLE_INSET).dp
+    Column(modifier.padding(start = inset, top = 28.dp, end = inset, bottom = 12.dp)) {
         Text(
             text = title,
             fontFamily = SansFlex,
-            fontWeight = Weight650,
-            fontSize = 34.sp,
-            lineHeight = 40.sp,
-            letterSpacing = (-0.5).sp,
+            fontWeight = FontWeight(C.PAGE_TITLE_WEIGHT),
+            fontSize = C.PAGE_TITLE_SIZE.sp,
+            lineHeight = (C.PAGE_TITLE_SIZE + 6).sp,
+            letterSpacing = C.PAGE_TITLE_TRACKING.sp,
             color = MaterialTheme.colorScheme.onSurface,
         )
         if (subtitle != null) {
@@ -115,9 +123,10 @@ fun PageTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = 
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+        style = MaterialTheme.typography.labelLarge.copy(fontSize = C.SECTION_SIZE.sp, fontWeight = FontWeight(C.SECTION_WEIGHT)),
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 10.dp),
+        // lines up with SettingsKit.sectionLabel: page margin + inset from the group's edge
+        modifier = modifier.padding(start = (C.PAGE_MARGIN + C.SECTION_INSET).dp, top = C.SECTION_TOP.dp, end = 20.dp, bottom = C.SECTION_BOTTOM.dp),
     )
 }
 
@@ -184,7 +193,7 @@ fun groupShape(index: Int, count: Int, outer: Dp = GroupOuterCorner, inner: Dp =
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = modifier.padding(horizontal = 16.dp),
+        modifier = modifier.padding(horizontal = C.PAGE_MARGIN.dp),
         verticalArrangement = Arrangement.spacedBy(GroupGap),
         content = content,
     )
@@ -254,16 +263,16 @@ fun GroupRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = C.ROW_MIN_HEIGHT.dp)
+                .padding(horizontal = C.ROW_PADDING_H.dp, vertical = C.ROW_PADDING_V.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) {
                 leading()
                 Spacer(Modifier.width(16.dp))
             } else if (icon != null) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(16.dp))
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(C.ICON.dp))
+                Spacer(Modifier.width(C.ROW_ICON_GAP.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(
@@ -284,7 +293,7 @@ fun GroupRow(
                 }
             }
             if (trailing != null) {
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(C.ROW_TRAILING_GAP.dp))
                 trailing()
             }
         }
@@ -339,7 +348,7 @@ fun ConnectedButtonGroup(
     options: List<String>,
     selected: Int,
     modifier: Modifier = Modifier,
-    height: Dp = 48.dp,
+    height: Dp = C.BUTTON_GROUP_HEIGHT.dp,
     showCheck: Boolean = options.size <= 3,
     onSelect: (Int) -> Unit,
 ) {
@@ -348,13 +357,13 @@ fun ConnectedButtonGroup(
         modifier = modifier
             .fillMaxWidth()
             .height(height),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(C.BUTTON_GROUP_GAP.dp),
     ) {
         options.forEachIndexed { i, label ->
             val isSelected = i == selected
-            val weight by animateFloatAsState(if (isSelected) 1.18f else 1f, bouncy(), label = "segWeight")
+            val weight by animateFloatAsState(if (isSelected) C.BUTTON_GROUP_SELECTED_GROW else 1f, bouncy(), label = "segWeight")
             val full = height / 2
-            val innerAnim by animateDpAsState(if (isSelected) full else 8.dp, bouncy(), label = "segCorner")
+            val innerAnim by animateDpAsState(if (isSelected) full else C.BUTTON_GROUP_INNER.dp, bouncy(), label = "segCorner")
             // Pegas boleh memantul melewati target; radius sudut tidak boleh negatif (Compose akan crash).
             val inner = innerAnim.coerceIn(0.dp, full)
             val start = if (i == 0) full else inner
@@ -399,10 +408,10 @@ fun ConnectedButtonGroup(
                     ) {
                         Row {
                             Icon(
-                                Icons.Rounded.Check,
+                                Symbols.Check.vector,
                                 contentDescription = null,
                                 tint = contentColor,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(C.BUTTON_GROUP_CHECK.dp),
                             )
                             Spacer(Modifier.width(6.dp))
                         }
@@ -556,7 +565,7 @@ fun ExpressiveSlider(
     val currentTick by rememberUpdatedState(tick)
 
     var dragging by remember { mutableStateOf(false) }
-    val handleWidthAnim by animateDpAsState(if (dragging) 3.dp else 4.dp, snappy(), label = "handleW")
+    val handleWidthAnim by animateDpAsState(if (dragging) C.SLIDER_HANDLE_DRAGGING.dp else C.SLIDER_HANDLE.dp, snappy(), label = "handleW")
     val handleWidth = handleWidthAnim.coerceAtLeast(1.dp)
 
     val active = MaterialTheme.colorScheme.primary
@@ -585,7 +594,7 @@ fun ExpressiveSlider(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(C.SLIDER_HEIGHT.dp)
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(valueRange.start, valueRange.endInclusive), valueRange)
                 setProgress { target ->
@@ -624,8 +633,8 @@ fun ExpressiveSlider(
             }
             .drawBehind {
                 val edge = 22.dp.toPx()
-                val trackH = 16.dp.toPx()
-                val gap = 6.dp.toPx()
+                val trackH = C.SLIDER_TRACK.dp.toPx()
+                val gap = C.SLIDER_GAP.dp.toPx()
                 val hw = handleWidth.toPx()
                 val r = valueRange
                 val span = (r.endInclusive - r.start).takeIf { it != 0f } ?: 1f
@@ -641,6 +650,8 @@ fun ExpressiveSlider(
                 val inactiveStart = cx + hw / 2 + gap
                 if (inactiveStart < size.width) {
                     drawRoundRect(inactive, Offset(inactiveStart, top), Size(size.width - inactiveStart, trackH), radius)
+                    // stop indicator at the end of the track, as in the View kit
+                    drawCircle(active, 2.dp.toPx(), Offset(size.width - 8.dp.toPx(), top + trackH / 2))
                 }
                 drawRoundRect(
                     active,
@@ -738,6 +749,10 @@ fun FloatingNavBar(
 // =====================================================================
 
 /** 64 dp: atas primary, kiri-bawah secondaryContainer, kanan-bawah tertiaryContainer. */
+/**
+ * Palette choice, the same as the View kit's PaletteSwatch: three tones in a circle that morphs into a rounded square
+ * when chosen, a primary ring around it and a check badge that pops in at the top right.
+ */
 @Composable
 fun PaletteSwatch(
     primary: Color,
@@ -748,57 +763,53 @@ fun PaletteSwatch(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val cornerAnim by animateDpAsState(if (selected) 20.dp else 32.dp, bouncy(), label = "swatchCorner")
-    val corner = cornerAnim.coerceAtLeast(4.dp)
-    val ring by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        snappy(),
-        label = "swatchRing",
-    )
-    val checkScale by animateFloatAsState(if (selected) 1f else 0f, bouncy(), label = "swatchCheck")
+    val sel by animateFloatAsState(if (selected) 1f else 0f, bouncy(), label = "swatchSel")
     val tick = rememberTick()
-    val outer = RoundedCornerShape(corner)
-    val innerShape = RoundedCornerShape((corner - 4.dp).coerceAtLeast(0.dp))
+    val ringColor = MaterialTheme.colorScheme.primary
+    val badge = MaterialTheme.colorScheme.primary
+    val onBadge = MaterialTheme.colorScheme.onPrimary
     Box(
         modifier = modifier
-            .size(64.dp)
-            .pressable(
-                shape = outer,
-                onClick = { tick(); onClick() },
-                pressedScale = 0.92f,
-                role = Role.RadioButton,
-            )
-            .border(2.dp, ring, outer)
-            .padding(4.dp)
-            .clip(innerShape)
+            .size(C.SWATCH.dp)
+            .pressable(shape = CircleShape, onClick = { tick(); onClick() }, pressedScale = 0.92f, role = Role.RadioButton)
             .semantics {
                 this.selected = selected
                 contentDescription = label
                 role = Role.RadioButton
             }
             .drawBehind {
-                val half = size.height / 2
-                drawRect(primary, Offset.Zero, Size(size.width, half))
-                drawRect(secondary, Offset(0f, half), Size(size.width / 2, size.height - half))
-                drawRect(tertiary, Offset(size.width / 2, half), Size(size.width - size.width / 2, size.height - half))
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .graphicsLayer {
-                    scaleX = checkScale
-                    scaleY = checkScale
-                    alpha = checkScale.coerceIn(0f, 1f)
+                val inset = 6.dp.toPx()
+                val w = size.width - 2 * inset
+                val s = sel.coerceIn(0f, 1.2f)
+                val r = w / 2 - (w / 2 - w * 0.3f) * s
+                val clip = Path().apply { addRoundRect(RoundRect(inset, inset, inset + w, inset + w, CornerRadius(r, r))) }
+                clipPath(clip) {
+                    val mid = inset + w / 2
+                    drawRect(primary, Offset(inset, inset), Size(w, w / 2))
+                    drawRect(secondary, Offset(inset, mid), Size(w / 2, w / 2))
+                    drawRect(tertiary, Offset(mid, mid), Size(w / 2, w / 2))
                 }
-                .clip(CircleShape)
-                .background(Color.White),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF1D1B20), modifier = Modifier.size(16.dp))
-        }
-    }
+                val a = sel.coerceIn(0f, 1f)
+                if (a > 0.02f) {
+                    val ring = 4.dp.toPx()
+                    drawRoundRect(
+                        ringColor.copy(alpha = a),
+                        Offset(inset - ring, inset - ring),
+                        Size(w + 2 * ring, w + 2 * ring),
+                        CornerRadius(r + ring, r + ring),
+                        style = Stroke(C.SWATCH_RING.dp.toPx()),
+                    )
+                    val br = 10.dp.toPx() * sel
+                    val bc = Offset(size.width - 12.dp.toPx(), 12.dp.toPx())
+                    drawCircle(badge, br, bc)
+                    val k = br * 0.45f
+                    val check = Path().apply {
+                        moveTo(bc.x - k, bc.y); lineTo(bc.x - k * 0.2f, bc.y + k * 0.75f); lineTo(bc.x + k, bc.y - k * 0.7f)
+                    }
+                    drawPath(check, onBadge, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+            },
+    )
 }
 
 /** Pratinjau pegas: kotak yang memantul saat diketuk, memakai setelan gerak saat ini. */
@@ -806,15 +817,15 @@ fun PaletteSwatch(
 fun SpringPreview(modifier: Modifier = Modifier) {
     var toggled by remember { mutableStateOf(false) }
     val progress by animateFloatAsState(if (toggled) 1f else 0f, bouncy(), label = "previewOffset")
-    val cornerAnim by animateDpAsState(if (toggled) 14.dp else 24.dp, bouncy(), label = "previewCorner")
+    val cornerAnim by animateDpAsState(if (toggled) C.PREVIEW_CORNER_MOVED.dp else C.PREVIEW_CORNER.dp, bouncy(), label = "previewCorner")
     val corner = cornerAnim.coerceAtLeast(0.dp)
     val tick = rememberTick()
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
-            .clip(RoundedCornerShape(32.dp))
+            .height(C.PREVIEW_HEIGHT.dp)
+            .clip(RoundedCornerShape((C.PREVIEW_HEIGHT / 2).dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -827,10 +838,10 @@ fun SpringPreview(modifier: Modifier = Modifier) {
             }
             .padding(8.dp),
     ) {
-        val travel = with(density) { (maxWidth - 48.dp).toPx() }
+        val travel = with(density) { (maxWidth - C.PREVIEW_BALL.dp).toPx() }
         Box(
             Modifier
-                .size(48.dp)
+                .size(C.PREVIEW_BALL.dp)
                 .graphicsLayer { translationX = progress * travel }
                 .clip(RoundedCornerShape(corner))
                 .background(MaterialTheme.colorScheme.primary),
